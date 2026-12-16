@@ -25,7 +25,6 @@ namespace AE::Core {
         float m_version = VERSION;
         std::string m_file_name = "new_project.yaml";
         std::filesystem::path m_directory = std::filesystem::current_path();
-        std::filesystem::path m_module; /// Game module (shared library), relative to m_directory or absolute
         std::vector<std::filesystem::path>
             m_sources; /// Module source files (hpp/cpp), relative to m_directory or absolute
 

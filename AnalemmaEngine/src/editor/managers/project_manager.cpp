@@ -75,14 +75,13 @@ namespace AE::Editor::Managers {
             // Unload any previously loaded game module and load the new project's module (if declared)
             auto &module_manager = g_app.GetModuleManager();
             module_manager.UnloadModule();
-            if (!m_project.m_module.empty() || !m_project.m_sources.empty()) {
+            if (!m_project.m_sources.empty()) {
                 // Compile the module from the project's listed sources (no-op when up to date)
                 if (!ModuleBuilder::BuildModule(m_project)) {
                     LOG(LoggingType::Error, "Game module build failed for project: " + m_project.m_name);
                 }
 
-                std::filesystem::path module_path =
-                    m_project.m_module.empty() ? std::filesystem::path("bin/game_module") : m_project.m_module;
+                std::filesystem::path module_path = "bin/game_module";
                 if (module_path.is_relative()) {
                     module_path = m_project.m_directory / module_path;
                 }

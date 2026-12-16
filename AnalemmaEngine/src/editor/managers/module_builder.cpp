@@ -129,8 +129,7 @@ namespace AE::Editor::Managers {
         }
 
         // Derive the module name and output directory from the project's "module" entry
-        std::filesystem::path module_path =
-            ResolveAgainst(project.m_directory, project.m_module.empty() ? "bin/game_module" : project.m_module);
+        std::filesystem::path module_path = ResolveAgainst(project.m_directory, "bin/game_module");
         const std::string target_name = MakeTargetName(module_path.stem().string());
         const std::filesystem::path output_directory = module_path.parent_path();
 

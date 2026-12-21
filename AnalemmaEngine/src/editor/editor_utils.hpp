@@ -205,10 +205,10 @@ namespace AE::Editor {
 
     inline void SaveConfig() {
         if (!g_app.GetSerializationManager().Deserialize(
-                "Serializer", AE::Core::CONFIG_DIRECTORY / AE::Core::CONFIG_NAME, g_config)) {
+                "Serializer", AE::Core::CONFIG_DIRECTORY / AE::Core::CONFIG_NAME, g_app.GetConfig())) {
             LOG(AE::Core::LoggingType::Info, "Config file could not be found, creating a new one (default settings).");
             g_app.GetSerializationManager().Serialize("Serializer", AE::Core::CONFIG_DIRECTORY / AE::Core::CONFIG_NAME,
-                                                      g_config);
+                                                      g_app.GetConfig());
         }
     }
 

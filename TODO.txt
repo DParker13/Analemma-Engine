@@ -1,4 +1,6 @@
 Currently Working On:
+- Create textured sprite class
+    + Used SDLImage to load and display images from file
 
 High Priority
 - Defer structural ECS changes (create/destroy entity, add/remove component) to a command queue flushed between systems
@@ -8,7 +10,6 @@ High Priority
     + Flush after each system's hook (not end of frame) so spawns are visible to downstream systems in the same frame
 - Clean up dependencies between libraries to improve build time and remove circular dependencies
 - Fix audio to work with start/stop of the application
-- Add create scene button to editor
 - Finish default systems!!
     + Rendering system
         ~ Fix culling for multicamera
@@ -21,10 +22,6 @@ High Priority
 - Create interfaces for system events
     + Can be used to create Event System events like OnMouseDown, OnMouseUp, OnClick, etc
     + Can be used to create Collision System events like OnEnter,
-- Create interface for systems that allow for entities to be initialized once they're added to a system
-    + Like Unity Start()
-    + I created OnEntityAdded, but this is called when the entity's signature matches a system, which
-        usually happens before any values are initialized for the components
 - UI Elements need to use relative positions
     + Absolute positions won't work for resizing or transferring ui data between machines
     + Example: Button located at {50, 50} to be "centered" in the screen
@@ -32,8 +29,6 @@ High Priority
     + utilize SDL_Error()
     + Create custom errors for easier debugging
     + Remove exceptions
-- Create textured sprite class
-    + Used SDLImage to load and display images from file
 - Create smarter text system
     + Add font size control
     + Add support for multiple fonts

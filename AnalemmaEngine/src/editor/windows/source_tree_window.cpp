@@ -111,18 +111,27 @@ namespace AE::Editor {
     void SourceTreeWindow::RenderWindow() {
         if (ImGui::Begin(m_name.c_str(), &m_open)) {
             auto &project = m_project_manager.m_project;
+            const auto scripts_directory = m_project_manager.GetProjectScripts();
 
-            const auto project_directory = std::filesystem::absolute(project.GetDirectory()).lexically_normal();
-            const auto root_name = project_directory.filename().string();
-            SourceTree tree(SourceEntry{root_name.empty() ? "Project" : root_name, project_directory, false});
-            for (const auto &file : std::filesystem::directory_iterator(m_project_manager.GetProjectScripts())) {
-                InsertSource(tree, project_directory, file);
+            if (!std::filesystem::exists(scripts_directory)) {
+                ImGui::TextUnformatted("No script sources found. Open or create a project to add scripts.");
             }
+            else if (!std::filesystem::is_directory(scripts_directory)) {
+                ImGui::TextUnformatted("Script sources path is not a directory.");
+            }
+            else {
+                const auto project_directory = std::filesystem::absolute(project.GetDirectory()).lexically_normal();
+                const auto root_name = project_directory.filename().string();
+                SourceTree tree(SourceEntry{root_name.empty() ? "Project" : root_name, project_directory, false});
+                for (const auto &file : std::filesystem::directory_iterator(scripts_directory)) {
+                    InsertSource(tree, project_directory, file);
+                }
 
-            if (std::filesystem::is_empty(m_project_manager.GetProjectScripts())) {
-                ImGui::TextUnformatted("No script sources found. Add files to scripts/ and build the module.");
+                if (std::filesystem::is_empty(scripts_directory)) {
+                    ImGui::TextUnformatted("No script sources found. Add files to scripts/ and build the module.");
+                }
+                RenderNode(tree.GetRoot());
             }
-            RenderNode(tree.GetRoot());
         }
         ImGui::End();
     }

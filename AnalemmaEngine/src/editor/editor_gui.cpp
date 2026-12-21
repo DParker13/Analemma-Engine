@@ -67,7 +67,7 @@ namespace AE::Editor {
         m_windows.emplace(source_tree_window->m_name, source_tree_window); // Source tree window (not docked)
 
         // If no startup project path is specified, open the new project window by default
-        if (g_config.GetStartupProjectPath().empty()) {
+        if (g_app.GetConfig().GetStartupProjectPath().empty()) {
             new_project_window->m_open = true;
         }
     }
@@ -97,9 +97,9 @@ namespace AE::Editor {
 
     /// @brief Called when the application is ready, typically used to load the startup project if specified.
     void EditorGUI::OnApplicationReady() {
-        if (std::filesystem::exists(g_config.GetStartupProjectPath()) &&
-            std::filesystem::is_regular_file(g_config.GetStartupProjectPath())) {
-            m_project_manager->LoadProject(g_config.GetStartupProjectPath());
+        if (std::filesystem::exists(g_app.GetConfig().GetStartupProjectPath()) &&
+            std::filesystem::is_regular_file(g_app.GetConfig().GetStartupProjectPath())) {
+            m_project_manager->LoadProject(g_app.GetConfig().GetStartupProjectPath());
         }
     }
 

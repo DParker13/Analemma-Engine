@@ -71,19 +71,19 @@ namespace AE::Editor {
         g_app.LoadConfig();
 
         // Project
-        m_startup_project = g_config.GetStartupProjectPath();
+        m_startup_project = g_app.GetConfig().GetStartupProjectPath();
 
         // Logging
-        m_log_level = g_config.GetLoggingLevel();
-        m_logging_directory = g_config.GetLogDirectory();
-        m_log_to_console = g_config.GetLogToConsole();
+        m_log_level = g_app.GetConfig().GetLoggingLevel();
+        m_logging_directory = g_app.GetConfig().GetLogDirectory();
+        m_log_to_console = g_app.GetConfig().GetLogToConsole();
     }
 
     void ConfigWindow::SaveConfigToFile() {
         g_app.SetLogDirectory(m_logging_directory);
         g_app.SetLoggingLevel(m_log_level);
-        g_config.SetLogToConsole(m_log_to_console);
-        g_config.SetStartupProjectPath(m_startup_project);
+        g_app.GetConfig().SetLogToConsole(m_log_to_console);
+        g_app.GetConfig().SetStartupProjectPath(m_startup_project);
         SaveConfig();
     }
 } // namespace AE::Editor

@@ -27,13 +27,6 @@
 #define g_ecs g_app.GetECSManager()
 
 /**
- * @def g_config
- * @brief Global macro for accessing the engine config instance.
- * @see AE::Core::Config
- */
-#define g_config AE::Core::g_config
-
-/**
  * @def LOG
  * @brief Macro for logging messages with file, line, and function context.
  * @param type The logging type (e.g., LoggingType::Info, LoggingType::Error).

@@ -34,7 +34,7 @@ namespace AE::Editor::Managers {
         SaveProject();
 
         // Update startup project path with newly created project
-        g_config.SetStartupProjectPath(GetProjectFile());
+        g_app.GetConfig().SetStartupProjectPath(GetProjectFile());
         SaveConfig();
     }
 
@@ -80,7 +80,7 @@ namespace AE::Editor::Managers {
                 g_app.GetSceneManager().RegisterAllScenesInDirectory(GetProjectScenes());
 
                 // Update startup project path with newly loaded project
-                g_config.SetStartupProjectPath(path);
+                g_app.GetConfig().SetStartupProjectPath(path);
                 SaveConfig();
 
                 LOG(LoggingType::Info, "Successfully loaded project: " + m_project.GetName() + "(" +

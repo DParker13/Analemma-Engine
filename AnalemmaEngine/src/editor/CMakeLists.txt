@@ -63,13 +63,17 @@ add_library(AnalemmaEngine_Editor MODULE
 set_target_properties(AnalemmaEngine_Editor PROPERTIES
     OUTPUT_NAME ae_editor
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/AnalemmaEngine/src"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/AnalemmaEngine/src"
 )
 
-# The editor is a runtime-loaded module: engine symbols (SDL, ECS, serializers...) resolve from the
-# host executable (ENABLE_EXPORTS), so only imgui is linked and engine libraries are NOT.
+# The editor is a runtime-loaded module. Windows requires the host import library
+# to resolve engine symbols when building the DLL.
 target_link_libraries(AnalemmaEngine_Editor PRIVATE
     imgui
 )
+if(WIN32)
+    target_link_libraries(AnalemmaEngine_Editor PRIVATE ${PROJECT_NAME})
+endif()
 
 target_include_directories(AnalemmaEngine_Editor PRIVATE
     ${sdl3_SOURCE_DIR}/include

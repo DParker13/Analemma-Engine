@@ -45,8 +45,8 @@ namespace AE::Application {
 
         // Setup logging first to capture any application initialization errors
         // TODO: Initialize logging manager sooner, but queue the logs until a directory is available
-        m_logging_manager = std::make_unique<LoggingManager>(g_config.GetLogDirectory(), g_config.GetLoggingLevel(),
-                                                             g_config.GetLogToConsole());
+        m_logging_manager = std::make_unique<LoggingManager>(
+            GetConfig().GetLogDirectory(), GetConfig().GetLoggingLevel(), GetConfig().GetLogToConsole());
 
         if (config_load_result != 0) {
             LOG_CORE(LoggingType::Warning, "Failed to load config file, using defaults.");
@@ -255,6 +255,8 @@ namespace AE::Application {
         return *s_instance;
     }
 
+    Core::Config &Application::GetConfig() { return AE::Core::g_config; }
+
     /// @brief Logs a message using the application's logging manager.
     /// @param type The logging type (e.g., Info, Warning, Error, Fatal).
     /// @param message The message to log.
@@ -274,14 +276,14 @@ namespace AE::Application {
     /// @brief Sets the logging level for the application.
     /// @param level The logging level to set.
     void Application::SetLoggingLevel(LoggingType level) {
-        g_config.SetLoggingLevel(level);
+        GetConfig().SetLoggingLevel(level);
         GetLoggingManager().SetLoggingLevel(level);
     }
 
     /// @brief Sets the directory where log files will be stored.
     /// @param log_directory The path to the log directory.
     void Application::SetLogDirectory(std::filesystem::path log_directory) {
-        g_config.SetLogDirectory(log_directory);
+        GetConfig().SetLogDirectory(log_directory);
         GetLoggingManager().SetLogDirectory(log_directory);
     }
 
@@ -289,7 +291,7 @@ namespace AE::Application {
     /// @return 0 if the configuration was successfully loaded, -1 otherwise.
     int Application::LoadConfig() {
         try {
-            if (GetSerializationManager().Deserialize("Serializer", CONFIG_DIRECTORY / CONFIG_NAME, g_config)) {
+            if (GetSerializationManager().Deserialize("Serializer", CONFIG_DIRECTORY / CONFIG_NAME, GetConfig())) {
                 return 0;
             }
             return -1;

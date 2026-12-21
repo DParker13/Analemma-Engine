@@ -84,6 +84,6 @@ namespace AE::Core {
         }
     };
 
-    /// @brief Global config instance. Access via g_config macro.
+    /// @brief Global config instance. Access through Application::GetConfig().
     inline Config g_config{};
 } // namespace AE::Core

@@ -275,7 +275,7 @@ namespace AE::Application {
          * @brief Access the engine config instance.
          * @return Reference to the global Config instance.
          */
-        Core::Config &GetConfig() { return g_config; }
+        Core::Config &GetConfig();
 
         /**
          * @brief Load engine configuration from config.yaml into g_config.

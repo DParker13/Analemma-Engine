@@ -31,7 +31,11 @@
  * @brief Global macro for accessing the engine config instance.
  * @see AE::Core::Config
  */
-#define g_config AE::Core::g_config
+#ifdef AE_EDITOR_MODULE
+    #define g_config g_app.GetConfig()
+#else
+    #define g_config AE::Core::g_config
+#endif
 
 /**
  * @def LOG

@@ -255,6 +255,8 @@ namespace AE::Application {
         return *s_instance;
     }
 
+    Core::Config &Application::GetConfig() { return g_config; }
+
     /// @brief Logs a message using the application's logging manager.
     /// @param type The logging type (e.g., Info, Warning, Error, Fatal).
     /// @param message The message to log.

@@ -63,6 +63,7 @@ add_library(AnalemmaEngine_Editor MODULE
 set_target_properties(AnalemmaEngine_Editor PROPERTIES
     OUTPUT_NAME ae_editor
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/AnalemmaEngine/src"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/AnalemmaEngine/src"
 )
 
 # The editor is a runtime-loaded module: engine symbols (SDL, ECS, serializers...) resolve from the
@@ -91,5 +92,6 @@ endif()
 # Location of the generated module SDK file used to compile game modules at runtime
 # This is generated using cmake/ae_module.cmake.in template
 target_compile_definitions(AnalemmaEngine_Editor PRIVATE
+    AE_EDITOR_MODULE
     AE_MODULE_SDK_FILE="${CMAKE_BINARY_DIR}/module_sdk/ae_module.cmake"
 )

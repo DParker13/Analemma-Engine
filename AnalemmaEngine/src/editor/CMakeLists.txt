@@ -66,8 +66,8 @@ set_target_properties(AnalemmaEngine_Editor PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/AnalemmaEngine/src"
 )
 
-# The editor is a runtime-loaded module: engine symbols (SDL, ECS, serializers...) resolve from the
-# host executable (ENABLE_EXPORTS), so only imgui is linked and engine libraries are NOT.
+# Engine symbols resolve from the host executable; the Windows import library is
+# linked in the parent directory. Engine static libraries must not be linked here.
 target_link_libraries(AnalemmaEngine_Editor PRIVATE
     imgui
 )

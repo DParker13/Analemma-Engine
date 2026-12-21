@@ -12,6 +12,7 @@
 #include <SDL3_image/SDL_image.h>
 #include <SDL3_ttf/SDL_ttf.h>
 
+#include <AnalemmaEngine/application/editor_module.hpp>
 #include <AnalemmaEngine/application/macros.hpp>
 #include <AnalemmaEngine/application/managers/all_managers.hpp>
 #include <AnalemmaEngine/editor/editor_gui_base.hpp>
@@ -20,6 +21,19 @@
 
 namespace AE::Application {
     using Core::LoggingType;
+
+    /// @brief Destroys the editor through the module that created it (falls back to delete).
+    struct EditorDeleter {
+        DestroyEditorFn destroy = nullptr;
+        void operator()(Editor::EditorGUIBase *editor) const {
+            if (destroy) {
+                destroy(editor);
+            }
+            else {
+                delete editor;
+            }
+        }
+    };
 
     /**
      * @brief Main application class that manages the game loop and core engine systems
@@ -39,11 +53,6 @@ namespace AE::Application {
     private:
         inline static Application *s_instance = nullptr; /// Singleton instance pointer
         SDL_Event event;                                 /// SDL event used for polling in the event loop
-#if GAME_RELEASE_BUILD
-        bool m_is_release_build = true; /// Flag indicating if the application is a release build
-#else
-        bool m_is_release_build = false; /// Flag indicating if the application is a release build
-#endif
 
     protected:
         std::shared_ptr<Managers::ECSManager> m_ecs_manager;             /// Manages entity-component-system
@@ -62,7 +71,7 @@ namespace AE::Application {
         std::unique_ptr<Factories::ISystemFactory> m_system_factory;          /// Factory for system creation
         SDL_Renderer *m_renderer = nullptr;                                   /// SDL renderer instance
         SDL_Window *m_window = nullptr;                                       /// SDL window instance
-        std::unique_ptr<Editor::EditorGUIBase> m_editor_gui = nullptr;        /// Editor GUI interface
+        std::unique_ptr<Editor::EditorGUIBase, EditorDeleter> m_editor_gui;   /// Editor GUI interface
         std::unique_ptr<Managers::InputEventManager> m_input_event_manager;   /// Handles input events
 
     public:

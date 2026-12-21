@@ -63,10 +63,10 @@ namespace AE::Application::Modules {
 /// @brief Register a script type with an explicit name in this game module.
 /// @param Type The script type to register
 /// @param Name The name to associate with the script type
-#define AE_REGISTER_SCRIPT_AS(Type, Name)                                                                             \
+#define AE_REGISTER_SCRIPT_AS(Type, Name)                                                                              \
     namespace {                                                                                                        \
-        const ::AE::Application::Modules::ScriptRegistrar<Type> AE_MODULE_DETAIL_CONCAT(ae_script_registrar_,       \
-                                                                                          __COUNTER__){Name};          \
+        const ::AE::Application::Modules::ScriptRegistrar<Type> AE_MODULE_DETAIL_CONCAT(ae_script_registrar_,          \
+                                                                                        __COUNTER__){Name};            \
     }
 
 /// @brief Register a script type using its spelling as the script name.

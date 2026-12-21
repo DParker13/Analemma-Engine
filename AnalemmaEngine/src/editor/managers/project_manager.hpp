@@ -12,11 +12,11 @@
 
 #include <AnalemmaEngine/core/project.hpp>
 
+#include <filesystem>
+#include <vector>
+
 namespace AE::Editor::Managers {
     class ProjectManager {
-    private:
-        std::vector<std::filesystem::path> m_project_files;
-
     public:
         Core::Project m_project;
 
@@ -27,9 +27,13 @@ namespace AE::Editor::Managers {
         void OpenProject();
         void LoadProject(const std::filesystem::path &path);
         void SaveProject();
-        std::vector<std::filesystem::path> GetProjectFiles() const { return m_project_files; }
-        void AddFile(const std::filesystem::path &start_directory = {});
-        void RemoveFile(std::filesystem::path file);
+        bool BuildModule();
+
+        std::filesystem::path GetProjectDirectory() const { return m_project.GetDirectory(); }
+        std::filesystem::path GetProjectFile() const { return m_project.GetDirectory() / m_project.GetFileName(); }
+        std::filesystem::path GetProjectScripts() const { return m_project.GetDirectory() / "scripts"; }
+        std::filesystem::path GetProjectAssets() const { return m_project.GetDirectory() / "assets"; }
+        std::filesystem::path GetProjectScenes() const { return m_project.GetDirectory() / "scenes"; }
 
     private:
         void LoadProject();

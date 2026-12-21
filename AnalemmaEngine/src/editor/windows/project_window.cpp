@@ -11,7 +11,6 @@
 #include "project_window.hpp"
 #include "../editor_utils.hpp"
 
-#include <SDL3/SDL_dialog.h>
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
 
@@ -28,15 +27,17 @@ namespace AE::Editor {
         }
 
         if (ImGui::Begin(m_name.c_str(), &m_open)) {
-            std::string directory = m_project.m_directory.string();
-            ImGui::InputText("Project Name", &m_project.m_name);
+            std::string directory = m_project.GetDirectory().string();
+            std::string name = m_project.GetName();
+            ImGui::InputText("Project Name", &name);
+            m_project.SetName(name);
             if (ImGui::InputText("Project Directory", &directory)) {
-                m_project.m_directory = std::filesystem::path(directory);
+                m_project.SetDirectory(std::filesystem::path(directory));
             }
             ImGui::SameLine();
             if (ImGui::Button("...")) {
                 ShowFolderDialog(g_app.GetWindow(), [this](std::string_view directory) {
-                    m_project.m_directory = std::filesystem::path(directory);
+                    m_project.SetDirectory(std::filesystem::path(directory));
                 });
             }
 

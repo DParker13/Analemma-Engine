@@ -1,4 +1,6 @@
+#include <AnalemmaEngine/core/project.hpp>
 #include <AnalemmaEngine/serializers/yaml/yaml_serialization_reader.hpp>
+#include <AnalemmaEngine/serializers/yaml/yaml_serialization_writer.hpp>
 #include <catch2/catch_all.hpp>
 
 using AE::Serializers::YamlReader;
@@ -79,4 +81,33 @@ value: 30
     reader.Read("value", value);
     REQUIRE(value == 30);
     REQUIRE(YAML::Dump(node) == original);
+}
+
+TEST_CASE("Project ignores legacy sources when loading and saving") {
+    const YAML::Node old_project = YAML::Load(R"(
+Project:
+  name: Example
+  version: 1.0
+Sources:
+  - scripts/example.cpp
+)");
+    YamlReader reader(old_project, "example/project.yaml");
+    AE::Core::Project project;
+    project.Deserialize(reader);
+
+    REQUIRE(project.GetName() == "Example");
+    REQUIRE(project.GetVersion() == 1.0f);
+    REQUIRE(project.GetDirectory() == std::filesystem::path("example"));
+
+    YAML::Emitter out;
+    AE::Serializers::YamlWriter writer(out);
+    out << YAML::BeginMap;
+    project.Serialize(writer);
+    out << YAML::EndMap;
+
+    REQUIRE(out.good());
+    const YAML::Node saved = YAML::Load(out.c_str());
+    REQUIRE(saved["Project"]["name"].as<std::string>() == "Example");
+    REQUIRE(saved["Project"]["version"].as<float>() == 1.0f);
+    REQUIRE_FALSE(saved["Sources"].IsDefined());
 }

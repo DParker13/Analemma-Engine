@@ -25,8 +25,9 @@ namespace AE::Serializers {
     public:
         YamlEntitySerializer() = default;
 
-        bool Serialize(std::filesystem::path filepath, Core::ISerializable &object, bool append = false) override;
-        bool Deserialize(std::filesystem::path filepath, Core::ISerializable &object) override;
+        bool Serialize(std::filesystem::path file_path, Core::ISerializable &object, bool append = false) override;
+        bool Deserialize(std::filesystem::path file_path, Core::ISerializable &object) override;
+        std::string GetFileExtension() const override { return ".yaml"; }
 
     private:
         void SerializeEntities(YamlWriter &writer, EntityID parent_entity);

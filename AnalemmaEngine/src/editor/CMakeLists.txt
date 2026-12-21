@@ -18,11 +18,7 @@ target_include_directories(imgui PUBLIC
     ${imgui_SOURCE_DIR}
 )
 
-target_link_libraries(imgui PUBLIC
-    SDL3::SDL3
-)
-
-add_library(AnalemmaEngine_Editor STATIC
+add_library(AnalemmaEngine_Editor MODULE
     component_property_renderers.cpp
     control_bar.cpp
     control_bar.hpp
@@ -40,6 +36,8 @@ add_library(AnalemmaEngine_Editor STATIC
     managers/build_manager.hpp
     managers/module_builder.cpp
     managers/module_builder.hpp
+
+    module/module_entry.cpp
 
     windows/scene_window.cpp
     windows/scene_window.hpp
@@ -61,12 +59,34 @@ add_library(AnalemmaEngine_Editor STATIC
     windows/source_tree_window.hpp
 )
 
-target_link_libraries(AnalemmaEngine_Editor PUBLIC
-    imgui
-    AnalemmaEngine_Systems
-    AnalemmaEngine_Components
-    AnalemmaEngine_Serializers
+# Placed next to the executable so it can be loaded as ./libae_editor.so
+set_target_properties(AnalemmaEngine_Editor PROPERTIES
+    OUTPUT_NAME ae_editor
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/AnalemmaEngine/src"
 )
+
+# The editor is a runtime-loaded module: engine symbols (SDL, ECS, serializers...) resolve from the
+# host executable (ENABLE_EXPORTS), so only imgui is linked and engine libraries are NOT.
+target_link_libraries(AnalemmaEngine_Editor PRIVATE
+    imgui
+)
+
+target_include_directories(AnalemmaEngine_Editor PRIVATE
+    ${sdl3_SOURCE_DIR}/include
+    ${sdl3_image_SOURCE_DIR}/include
+    ${sdl3_mixer_SOURCE_DIR}/include
+    ${sdl3_ttf_SOURCE_DIR}/include
+    ${glm_SOURCE_DIR}
+    ${yaml_cpp_SOURCE_DIR}/include
+    ${box2d_SOURCE_DIR}/include
+)
+target_include_directories(imgui PUBLIC ${sdl3_SOURCE_DIR}/include)
+
+if(APPLE)
+    target_link_options(AnalemmaEngine_Editor PRIVATE -undefined dynamic_lookup)
+elseif(NOT WIN32)
+    target_link_options(AnalemmaEngine_Editor PRIVATE -Wl,--allow-shlib-undefined)
+endif()
 
 # Location of the generated module SDK file used to compile game modules at runtime
 # This is generated using cmake/ae_module.cmake.in template

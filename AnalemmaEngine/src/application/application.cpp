@@ -12,10 +12,21 @@
 #include <iostream>
 
 #include <AnalemmaEngine/application/application.hpp>
-#include <AnalemmaEngine/editor/editor_gui.hpp>
 #include <AnalemmaEngine/editor/noop_editor_gui.hpp>
 
+#ifdef _WIN32
+    #define EDITOR_MODULE_PATH "ae_editor.dll"
+#elif defined(__APPLE__)
+    #define EDITOR_MODULE_PATH "libae_editor.dylib"
+#else
+    #define EDITOR_MODULE_PATH "./libae_editor.so"
+#endif
+
 namespace AE::Application {
+    namespace {
+        constexpr const char *EDITOR_LIBRARY_ID = "editor";
+    } // namespace
+
     using namespace Core;
     using namespace Managers;
     using namespace Listeners;
@@ -30,26 +41,22 @@ namespace AE::Application {
 
         m_serialization_manager = std::make_unique<SerializationManager>();
 
-#if !GAME_RELEASE_BUILD
         int config_load_result = LoadConfig();
-#endif
 
         // Setup logging first to capture any application initialization errors
         // TODO: Initialize logging manager sooner, but queue the logs until a directory is available
         m_logging_manager = std::make_unique<LoggingManager>(g_config.GetLogDirectory(), g_config.GetLoggingLevel(),
                                                              g_config.GetLogToConsole());
 
-#if !GAME_RELEASE_BUILD
         if (config_load_result != 0) {
             LOG_CORE(LoggingType::Warning, "Failed to load config file, using defaults.");
         }
-#endif
 
         SetupRendererAndWindow();
 
         // Initialize application parts and layers
-        InitEditor();
         InitManagers();
+        InitEditor();
         InitSDL();
         InitSDLTTF();
         InitSDLMixer();
@@ -57,38 +64,38 @@ namespace AE::Application {
         // Register component listeners for OnComponentAdded and OnComponentRemoved events
         RegisterComponentListeners();
 
-#if GAME_RELEASE_BUILD
-        // The game module should be in the same location as the executable.
-        if (GetModuleManager().LoadModule("./game_module")) {
-            auto &scene_manager = GetSceneManager();
-            scene_manager.RegisterAllScenesInDirectory("./scenes");
+        m_scene_manager->RegisterAllScenesInDirectory("./scenes");
 
-            if (!scene_manager.m_scenes.empty()) {
-                scene_manager.LoadScene(scene_manager.m_scenes.begin()->second);
+        if (!std::filesystem::exists(EDITOR_MODULE_PATH)) {
+            // The game module should be in the same location as the executable.
+            if (GetModuleManager().LoadGameModule("./game_module")) {
+                if (!m_scene_manager->m_scenes.empty()) {
+                    auto first_scene = m_scene_manager->m_scenes.begin()->second;
+                    m_scene_manager->LoadScene(first_scene);
+                }
+                else {
+                    LOG_CORE(LoggingType::Warning, "No scenes registered in the directory.");
+                }
             }
             else {
-                LOG_CORE(LoggingType::Warning, "No scenes registered in the directory.");
+                LOG_CORE(LoggingType::Error, "Failed to load game module.");
             }
         }
-        else {
-            LOG_CORE(LoggingType::Error, "Failed to load game module.");
-        }
-#else
+
         m_editor_gui->OnApplicationReady();
-#endif
     }
 
     Application::~Application() {
         // Ensure scenes/systems are destroyed before SDL subsystems are torn down.
         // TODO: In editor mode, this should ask the user if they want to save the current scene before quitting.
-        if (m_scene_manager && GetSceneManager().GetCurrentScene()) {
-            GetSceneManager().UnloadScene();
+        if (m_scene_manager && m_scene_manager->GetCurrentScene()) {
+            m_scene_manager->UnloadScene();
         }
 
         // Unload the game module while the scene/ECS managers are still alive so
         // module-owned objects (scripts, scenes) can be destroyed safely.
         if (m_module_manager) {
-            m_module_manager->UnloadModule();
+            m_module_manager->UnloadGameModule();
         }
 
         m_scene_manager.reset();
@@ -101,8 +108,14 @@ namespace AE::Application {
         m_camera_manager.reset();
         m_render_manager.reset();
         m_input_event_manager.reset();
-        m_module_manager.reset();
+        if (m_editor_gui && m_logging_manager) {
+            m_logging_manager->UnregisterLogListener(m_editor_gui.get());
+        }
         m_editor_gui.reset();
+        if (m_module_manager) {
+            m_module_manager->UnloadLibrary(EDITOR_LIBRARY_ID);
+        }
+        m_module_manager.reset();
         m_serialization_manager.reset();
         m_system_factory.reset();
 
@@ -205,14 +218,30 @@ namespace AE::Application {
     }
 
     /// @brief Initializes the editor GUI for the application.
+    /// @details Loads the optional editor module. If it is missing or invalid, the application behaves like a
+    /// release build with a no-op editor.
     void Application::InitEditor() {
-#if GAME_RELEASE_BUILD
-        m_editor_gui = std::make_unique<Editor::NoopEditorGUI>();
-#else
-        m_editor_gui = std::make_unique<Editor::EditorGUI>();
-        GetLoggingManager().RegisterLogListener(m_editor_gui.get());
-        m_editor_gui->InitEditorGUI();
-#endif
+        // The editor module should be in the same location as the executable. Try loading it dynamically.
+        if (GetModuleManager().LoadLibrary(EDITOR_LIBRARY_ID, EDITOR_MODULE_PATH)) {
+            auto create =
+                reinterpret_cast<CreateEditorFn>(
+                    GetModuleManager().GetLibrarySymbol(EDITOR_LIBRARY_ID, "CreateEditorGUI"));
+            auto destroy =
+                reinterpret_cast<DestroyEditorFn>(
+                    GetModuleManager().GetLibrarySymbol(EDITOR_LIBRARY_ID, "DestroyEditorGUI"));
+
+            if (create && destroy) {
+                m_editor_gui = std::unique_ptr<Editor::EditorGUIBase, EditorDeleter>(create(), EditorDeleter{destroy});
+                GetLoggingManager().RegisterLogListener(m_editor_gui.get());
+                m_editor_gui->InitEditorGUI();
+                return;
+            }
+
+            LOG_CORE(LoggingType::Error, "Editor module is missing CreateEditorGUI/DestroyEditorGUI.");
+            GetModuleManager().UnloadLibrary(EDITOR_LIBRARY_ID);
+        }
+
+        m_editor_gui = std::unique_ptr<Editor::EditorGUIBase, EditorDeleter>(new Editor::NoopEditorGUI());
     }
 
     /// @brief Gets the singleton instance of the application.
@@ -260,14 +289,10 @@ namespace AE::Application {
     /// @return 0 if the configuration was successfully loaded, -1 otherwise.
     int Application::LoadConfig() {
         try {
-            std::shared_ptr<ISerializer> serializer = GetSerializationManager().GetSerializer("BasicSerializer");
-            if (serializer->FileExists(CONFIG_DIRECTORY / CONFIG_NAME)) {
-                serializer->Deserialize(CONFIG_DIRECTORY / CONFIG_NAME, g_config);
+            if (GetSerializationManager().Deserialize("Serializer", CONFIG_DIRECTORY / CONFIG_NAME, g_config)) {
+                return 0;
             }
-            else {
-                return -1;
-            }
-            return 0;
+            return -1;
         } catch (...) {
             return -1;
         }
@@ -277,7 +302,7 @@ namespace AE::Application {
     /// @details This method handles the main game loop, including event processing, scene management, and rendering.
     void Application::Start() {
         // If using NoopEditorGUI, automatically start in Playing state
-        if (m_is_release_build) {
+        if (!GetModuleManager().IsLibraryLoaded(EDITOR_LIBRARY_ID)) {
             GetStateManager().QueueStateChange(ApplicationState::Playing);
         }
 

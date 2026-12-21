@@ -98,11 +98,18 @@ namespace AE::Systems {
             return;
         }
 
-        Core::ScriptBase *script = CreateScriptForEntity(entity);
+        // Avoids creating scripts when the application is stopped during editing.
+        auto state = g_app.GetAppStateManager().GetState();
+        if (state == Application::Managers::ApplicationState::Stopped) {
+            m_started = false;
+            return;
+        }
 
-        // Entities added after the scene has started get their OnStart immediately
-        if (script && m_started) {
-            script->OnStart();
+        if (m_started && state == Application::Managers::ApplicationState::Playing) {
+            Core::ScriptBase *script = CreateScriptForEntity(entity);
+            if (script) {
+                script->OnStart();
+            }
         }
     }
 

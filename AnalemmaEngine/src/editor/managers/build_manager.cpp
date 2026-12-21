@@ -1,22 +1,9 @@
 #include "build_manager.hpp"
-#include "../helpers/command_runner.hpp"
-#include "module_builder.hpp"
-
 #include <AnalemmaEngine/application/application.hpp>
-#include <AnalemmaEngine/serializers/binary/binary_entity_serializer.hpp>
-#include <AnalemmaEngine/serializers/binary/binary_serializer.hpp>
-
-#include <cstdio>
-#include <cstdlib>
 #include <filesystem>
 #include <string>
 
 namespace AE::Editor::Managers {
-    BuildManager::~BuildManager() {
-        if (m_build_thread.joinable()) {
-            m_build_thread.join();
-        }
-    }
 
     /// @brief Initiates the build process for the current project.
     /// @note This will generate scene binaries, configure the project, build it, and copy the executable to the project
@@ -34,9 +21,12 @@ namespace AE::Editor::Managers {
         }
 
         CleanBuildDir();
-        ModuleBuilder::BuildModule(m_project_manager->m_project);
+        if (!m_project_manager->BuildModule()) {
+            m_build_in_progress = false;
+            return;
+        }
 
-        LOG(Core::LoggingType::Info, "Starting build process for project: " + m_project_manager->m_project.m_name);
+        LOG(Core::LoggingType::Info, "Starting build process for project: " + m_project_manager->m_project.GetName());
 
         // Bake scene data first so the release build has the serialized assets it needs.
         if (!GenerateSceneBinaries()) {
@@ -44,59 +34,22 @@ namespace AE::Editor::Managers {
             return;
         }
 
-        const std::filesystem::path root_dir = GetRootDir();
-        const std::string executable_name =
-            m_project_manager->m_project.m_name.empty() ? "AnalemmaEngine" : m_project_manager->m_project.m_name;
-        const std::string configure_command =
-            "cmake --preset release -DEXECUTABLE_NAME=\"" + EscapeForDoubleQuotedShellArg(executable_name) + "\"";
+        const std::filesystem::path engine_build_exe =
+            GetBuildDir().parent_path().parent_path() / "build" / "AnalemmaEngine" / "src" / "AnalemmaEngine";
+        if (std::filesystem::exists(engine_build_exe) && std::filesystem::is_regular_file(engine_build_exe)) {
+            std::filesystem::path project_executable = m_project_manager->m_project.GetFileName();
+            project_executable.replace_extension(engine_build_exe.extension());
 
-        if (m_build_thread.joinable()) {
-            m_build_thread.join();
+            std::filesystem::copy_file(engine_build_exe, GetBuildDir() / project_executable,
+                                       std::filesystem::copy_options::overwrite_existing);
+            LOG(Core::LoggingType::Info, "Executable copied to: " + (GetBuildDir() / project_executable).string());
+        }
+        else {
+            LOG(Core::LoggingType::Warning, "Executable not found, skipping copy: " + engine_build_exe.string());
         }
 
-        m_build_thread = std::thread([this, root_dir, executable_name, configure_command]() {
-            // Configure the project with the release preset
-            const int configure_result = RunCommandWithLiveOutput(root_dir, configure_command, "Release configure");
-            if (configure_result != 0) {
-                LOG(Core::LoggingType::Error,
-                    "Release configure failed with exit status: " + std::to_string(configure_result));
-                m_build_in_progress = false;
-                return;
-            }
-
-            // Build the project with the release preset
-            const int build_result =
-                RunCommandWithLiveOutput(root_dir, "cmake --build --preset release", "Release build");
-            if (build_result != 0) {
-                LOG(Core::LoggingType::Error, "Build process failed with exit status: " + std::to_string(build_result));
-                m_build_in_progress = false;
-                return;
-            }
-
-            LOG(Core::LoggingType::Info, "Build process completed.");
-            LOG(Core::LoggingType::Info, "Copying executable to project bin directory.");
-
-#ifdef _WIN32
-            const std::filesystem::path build_output =
-                root_dir / "build-release" / "AnalemmaEngine" / "src" / (executable_name + ".exe");
-#else
-            const std::filesystem::path build_output =
-                root_dir / "build-release" / "AnalemmaEngine" / "src" / executable_name;
-#endif
-
-            if (std::filesystem::exists(build_output) && std::filesystem::is_regular_file(build_output)) {
-                std::filesystem::copy_file(build_output, GetBuildDir() / build_output.filename(),
-                                           std::filesystem::copy_options::overwrite_existing);
-                LOG(Core::LoggingType::Info,
-                    "Executable copied to: " + (GetBuildDir() / build_output.filename()).string());
-            }
-            else {
-                LOG(Core::LoggingType::Warning, "Executable not found, skipping copy: " + build_output.string());
-            }
-
-            m_build_in_progress = false;
-        });
-    }
+        m_build_in_progress = false;
+    };
 
     /// @brief Generates binary files of scene data. Scene order does matter! The topmost scene will be the first scene
     /// the engine loads.
@@ -106,8 +59,6 @@ namespace AE::Editor::Managers {
         LOG(Core::LoggingType::Info, "Generating binary scenes...");
 
         auto &scene_manager = g_app.GetSceneManager();
-        auto binary_serializer = std::make_shared<Serializers::BinarySerializer>();
-        auto binary_entity_serializer = std::make_shared<Serializers::BinaryEntitySerializer>();
 
         // Save which scene was loaded so we can restore it afterwards.
         auto previous_scene = scene_manager.GetCurrentScene();
@@ -133,8 +84,8 @@ namespace AE::Editor::Managers {
             scene_manager.LoadScene(scene);
 
             std::string file_name = std::to_string(i) + ".dat";
-            binary_serializer->Serialize(scene_path / file_name, *scene);
-            binary_entity_serializer->Serialize(scene_path / file_name, *scene, true);
+            g_app.GetSerializationManager().Serialize("Serializer", scene_path / file_name, *scene);
+            g_app.GetSerializationManager().Serialize("EntitySerializer", scene_path / file_name, *scene, true);
 
             scene_manager.UnloadScene();
 
@@ -156,16 +107,10 @@ namespace AE::Editor::Managers {
     /// @return True if a build is in progress, false otherwise.
     bool BuildManager::IsBuildInProgress() const { return m_build_in_progress.load(); }
 
-    /// @brief Get the root directory of the project.
-    /// @return The root directory path of the project.
-    std::filesystem::path BuildManager::GetRootDir() const {
-        return std::filesystem::current_path().parent_path().parent_path().parent_path();
-    }
-
     /// @brief Get the build directory for the project.
     /// @return The build directory path of the project.
     std::filesystem::path BuildManager::GetBuildDir() const {
-        std::filesystem::path bin_path = m_project_manager->m_project.m_directory / "bin";
+        std::filesystem::path bin_path = m_project_manager->m_project.GetDirectory() / "bin";
 
         if (!std::filesystem::exists(bin_path))
             std::filesystem::create_directories(bin_path);
@@ -173,6 +118,7 @@ namespace AE::Editor::Managers {
         return bin_path;
     }
 
+    /// @brief Clean the build directory by removing all its contents.
     void BuildManager::CleanBuildDir() {
         std::filesystem::path build_dir = GetBuildDir();
         if (std::filesystem::exists(build_dir)) {

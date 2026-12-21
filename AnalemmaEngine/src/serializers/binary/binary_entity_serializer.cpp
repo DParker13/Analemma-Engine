@@ -12,15 +12,20 @@
 namespace AE::Serializers {
     using namespace Core;
 
-    bool BinaryEntitySerializer::Serialize(std::filesystem::path filepath, ISerializable &object, bool append) {
-        if (filepath.empty()) {
-            LOG(LoggingType::Error, "Failed to serialize binary scene: filepath is empty.");
+    bool BinaryEntitySerializer::Serialize(std::filesystem::path file_path, ISerializable &object, bool append) {
+        if (file_path.empty()) {
+            LOG(LoggingType::Error, "Failed to serialize binary scene: file_path is empty.");
             return false;
         }
 
-        std::ofstream out(filepath, std::ios::binary);
+        if (file_path.extension() != ".dat") {
+            LOG(LoggingType::Error, "Failed to serialize binary scene: invalid file extension.");
+            return false;
+        }
+
+        std::ofstream out(file_path, std::ios::binary);
         if (!out.is_open()) {
-            LOG(LoggingType::Error, "Failed to open binary scene for write: " + filepath.string());
+            LOG(LoggingType::Error, "Failed to open binary scene for write: " + file_path.string());
             return false;
         }
 
@@ -43,16 +48,16 @@ namespace AE::Serializers {
                 WriteEntities(out, -1);
         } catch (const std::exception &e) {
             LOG(LoggingType::Error,
-                "Failed to serialize binary scene: " + filepath.string() + " with error: " + e.what());
+                "Failed to serialize binary scene: " + file_path.string() + " with error: " + e.what());
             return false;
         } catch (...) {
-            LOG(LoggingType::Error, "Failed to serialize binary scene: " + filepath.string());
+            LOG(LoggingType::Error, "Failed to serialize binary scene: " + file_path.string());
             return false;
         }
 
         out.flush();
         if (!out.good()) {
-            LOG(LoggingType::Error, "Failed to write binary scene: " + filepath.string());
+            LOG(LoggingType::Error, "Failed to write binary scene: " + file_path.string());
             return false;
         }
         return true;
@@ -83,33 +88,38 @@ namespace AE::Serializers {
             WriteEntities(out, entity);
     }
 
-    bool BinaryEntitySerializer::Deserialize(std::filesystem::path filepath, ISerializable &object) {
-        if (filepath.empty()) {
-            LOG(LoggingType::Error, "Failed to deserialize binary scene: filepath is empty.");
+    bool BinaryEntitySerializer::Deserialize(std::filesystem::path file_path, ISerializable &object) {
+        if (file_path.empty()) {
+            LOG(LoggingType::Error, "Failed to deserialize binary scene: file_path is empty.");
             return false;
         }
 
-        std::ifstream in(filepath, std::ios::binary);
+        if (file_path.extension() != ".dat") {
+            LOG(LoggingType::Error, "Failed to deserialize binary scene: invalid file extension.");
+            return false;
+        }
+
+        std::ifstream in(file_path, std::ios::binary);
         if (!in.is_open()) {
-            LOG(LoggingType::Error, "Failed to open binary scene for read: " + filepath.string());
+            LOG(LoggingType::Error, "Failed to open binary scene for read: " + file_path.string());
             return false;
         }
 
         try {
-            m_deserialize_source_path = filepath;
+            m_deserialize_source_path = file_path;
 
             char magic[4]{};
             in.read(magic, 4);
             if (!in || magic[0] != FormatBinary::MAGIC[0] || magic[1] != FormatBinary::MAGIC[1] ||
                 magic[2] != FormatBinary::MAGIC[2] || magic[3] != FormatBinary::MAGIC[3]) {
-                LOG(LoggingType::Error, "Invalid binary scene file (bad magic): " + filepath.string());
+                LOG(LoggingType::Error, "Invalid binary scene file (bad magic): " + file_path.string());
                 return false;
             }
 
             uint32_t version = ReadT<uint32_t>(in);
             if (!in || version != FormatBinary::VERSION) {
                 LOG(LoggingType::Error,
-                    "Unsupported binary scene version " + std::to_string(version) + ": " + filepath.string());
+                    "Unsupported binary scene version " + std::to_string(version) + ": " + file_path.string());
                 return false;
             }
 
@@ -138,9 +148,9 @@ namespace AE::Serializers {
             return true;
         } catch (const std::exception &e) {
             LOG(LoggingType::Error,
-                "Failed to deserialize binary scene: " + filepath.string() + " with error: " + e.what());
+                "Failed to deserialize binary scene: " + file_path.string() + " with error: " + e.what());
         } catch (...) {
-            LOG(LoggingType::Error, "Failed to deserialize binary scene: " + filepath.string());
+            LOG(LoggingType::Error, "Failed to deserialize binary scene: " + file_path.string());
         }
         return false;
     }

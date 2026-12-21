@@ -13,16 +13,12 @@
 
 #include <utility>
 
-#ifdef _WIN32
-    #include <windows.h>
-#else
-    #include <dlfcn.h>
-#endif
-
 namespace AE::Application::Managers {
     using Core::LoggingType;
 
     namespace {
+        constexpr const char *GAME_LIBRARY_ID = "game";
+
         // Platform-specific module prefix and extension
 #ifdef _WIN32
         constexpr const char *MODULE_PREFIX = "";
@@ -38,42 +34,33 @@ namespace AE::Application::Managers {
         /// @brief Opens a dynamic library at the specified path.
         /// @param path The path to the dynamic library.
         /// @return A handle to the opened library, or nullptr if opening failed.
-        void *OpenLibrary(const std::filesystem::path &path) {
-#ifdef _WIN32
-            return static_cast<void *>(LoadLibraryW(path.wstring().c_str()));
-#else
-            return dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
-#endif
+        SDL_SharedObject *OpenLibrary(const std::filesystem::path &path) {
+            return SDL_LoadObject(path.string().c_str());
         }
 
         /// @brief Closes a previously opened dynamic library.
         /// @param handle The handle to the dynamic library to close.
-        void CloseLibrary(void *handle) {
-#ifdef _WIN32
-            FreeLibrary(static_cast<HMODULE>(handle));
-#else
-            dlclose(handle);
-#endif
-        }
+        void CloseLibrary(SDL_SharedObject *handle) { SDL_UnloadObject(handle); }
 
         /// @brief Retrieves the last error message from the dynamic library system.
         /// @return A string describing the last error.
         std::string GetLibraryError() {
-#ifdef _WIN32
-            return "Error code " + std::to_string(GetLastError());
-#else
-            const char *error = dlerror();
-            return error ? std::string(error) : std::string("Unknown error");
-#endif
+            const char *error = SDL_GetError();
+            return error && error[0] ? std::string(error) : std::string("Unknown error");
         }
     } // namespace
 
-    ModuleManager::~ModuleManager() { UnloadModule(); }
+    ModuleManager::~ModuleManager() {
+        UnloadGameModule();
+        while (!m_libraries.empty()) {
+            UnloadLibrary(m_libraries.begin()->first);
+        }
+    }
 
-    /// @brief Resolves the full path to a module, considering platform-specific prefixes and extensions.
-    /// @param path The initial path to the module.
-    /// @return The resolved path if the module exists, or an empty path if it cannot be found.
-    std::filesystem::path ModuleManager::ResolveModulePath(const std::filesystem::path &path) {
+    /// @brief Resolves the full path to a library, considering platform-specific prefixes and extensions.
+    /// @param path The initial path to the library.
+    /// @return The resolved path if the library exists, or an empty path if it cannot be found.
+    std::filesystem::path ModuleManager::ResolveLibraryPath(const std::filesystem::path &path) {
         // Check if the given path exists and is a regular file. If so, return it as-is.
         if (std::filesystem::exists(path) && std::filesystem::is_regular_file(path)) {
             return path;
@@ -96,69 +83,124 @@ namespace AE::Application::Managers {
         return {};
     }
 
-    /// @brief Retrieves a symbol from the loaded module.
+    /// @brief Loads a shared library and associates it with an ID.
+    /// @param id Unique ID used to retrieve and unload the library.
+    /// @param path Path to the shared library.
+    /// @return True if the library was loaded successfully.
+    bool ModuleManager::LoadLibrary(const std::string &id, const std::filesystem::path &path) {
+        if (id == GAME_LIBRARY_ID) {
+            LOG(LoggingType::Error, "Load game libraries through LoadGameModule.");
+            return false;
+        }
+
+        return LoadLibraryInternal(id, path);
+    }
+
+    bool ModuleManager::LoadLibraryInternal(const std::string &id, const std::filesystem::path &path) {
+        if (id.empty()) {
+            LOG(LoggingType::Error, "Cannot load a shared library with an empty ID.");
+            return false;
+        }
+        if (m_libraries.contains(id)) {
+            LOG(LoggingType::Error, "A shared library is already loaded with ID: " + id);
+            return false;
+        }
+
+        const std::filesystem::path resolved_path = ResolveLibraryPath(path);
+        if (resolved_path.empty()) {
+            LOG(LoggingType::Error, "Shared library not found: " + path.string());
+            return false;
+        }
+
+        LOG(LoggingType::Info, "Loading shared library: " + resolved_path.string());
+        SDL_ClearError();
+        SDL_SharedObject *handle = OpenLibrary(resolved_path);
+        if (!handle) {
+            LOG(LoggingType::Error, "Failed to load shared library: " + GetLibraryError());
+            return false;
+        }
+
+        m_libraries.emplace(id, LoadedLibrary{handle, resolved_path});
+        LOG(LoggingType::Info, "Shared library loaded: " + resolved_path.string());
+        return true;
+    }
+
+    /// @brief Unloads a shared library associated with an ID.
+    /// @param id ID supplied when the library was loaded.
+    void ModuleManager::UnloadLibrary(const std::string &id) {
+        if (id == GAME_LIBRARY_ID) {
+            UnloadGameModule();
+            return;
+        }
+
+        UnloadLibraryInternal(id);
+    }
+
+    void ModuleManager::UnloadLibraryInternal(const std::string &id) {
+        const auto library = m_libraries.find(id);
+        if (library == m_libraries.end()) {
+            return;
+        }
+
+        LOG(LoggingType::Info, "Unloading shared library: " + library->second.path.string());
+        CloseLibrary(library->second.handle);
+        m_libraries.erase(library);
+    }
+
+    /// @brief Checks whether a library with the given ID is loaded.
+    /// @param id ID supplied when the library was loaded.
+    /// @return True if the library is loaded.
+    bool ModuleManager::IsLibraryLoaded(const std::string &id) const { return m_libraries.contains(id); }
+
+    /// @brief Retrieves a symbol from a loaded library.
+    /// @param id ID supplied when the library was loaded.
     /// @param name The name of the symbol to retrieve.
     /// @return A pointer to the symbol, or nullptr if the symbol cannot be found.
-    void *ModuleManager::GetSymbol(const char *name) const {
-        if (!m_module_handle) {
+    void *ModuleManager::GetLibrarySymbol(const std::string &id, const char *name) const {
+        const auto library = m_libraries.find(id);
+        if (library == m_libraries.end()) {
             return nullptr;
         }
 
-        // Retrieve the symbol from the loaded module using platform-specific functions.
-#ifdef _WIN32
-        return reinterpret_cast<void *>(GetProcAddress(static_cast<HMODULE>(m_module_handle), name));
-#else
-        return dlsym(m_module_handle, name);
-#endif
+        return reinterpret_cast<void *>(SDL_LoadFunction(library->second.handle, name));
     }
 
     /// @brief Loads a game module from the specified path.
     /// @param path The path to the game module to load.
     /// @return True if the module was successfully loaded, false otherwise.
-    bool ModuleManager::LoadModule(const std::filesystem::path &path) {
-        UnloadModule();
+    bool ModuleManager::LoadGameModule(const std::filesystem::path &path) {
+        UnloadGameModule();
 
-        std::filesystem::path resolved_path = ResolveModulePath(path);
-        if (resolved_path.empty()) {
-            LOG(LoggingType::Error, "Game module not found: " + path.string());
+        if (!LoadLibraryInternal(GAME_LIBRARY_ID, path)) {
             return false;
         }
 
-        LOG(LoggingType::Info, "Loading game module: " + resolved_path.string());
-
-        m_module_handle = OpenLibrary(resolved_path);
-        if (!m_module_handle) {
-            LOG(LoggingType::Error, "Failed to load game module: " + GetLibraryError());
-            return false;
-        }
-
-        auto register_fn = reinterpret_cast<RegisterGameModuleFn>(GetSymbol("RegisterGameModule"));
+        const auto module_path = m_libraries.at(GAME_LIBRARY_ID).path;
+        auto register_fn =
+            reinterpret_cast<RegisterGameModuleFn>(GetLibrarySymbol(GAME_LIBRARY_ID, "RegisterGameModule"));
         if (!register_fn) {
-            LOG(LoggingType::Error, "Game module does not export RegisterGameModule: " + resolved_path.string());
-            CloseLibrary(m_module_handle);
-            m_module_handle = nullptr;
+            LOG(LoggingType::Error, "Game module does not export RegisterGameModule: " + module_path.string());
+            UnloadLibraryInternal(GAME_LIBRARY_ID);
             return false;
         }
-
-        m_module_path = resolved_path;
 
         if (!register_fn(*this)) {
-            LOG(LoggingType::Error, "RegisterGameModule failed for: " + resolved_path.string());
-            UnloadModule();
+            LOG(LoggingType::Error, "RegisterGameModule failed for: " + module_path.string());
+            UnloadGameModule();
             return false;
         }
 
-        LOG(LoggingType::Info, "Game module loaded: " + resolved_path.string());
+        LOG(LoggingType::Info, "Game module registered: " + module_path.string());
         return true;
     }
 
     /// @brief Unloads the game module, cleaning up any resources it registered.
-    void ModuleManager::UnloadModule() {
-        if (!m_module_handle) {
+    void ModuleManager::UnloadGameModule() {
+        if (!IsLibraryLoaded(GAME_LIBRARY_ID)) {
             return;
         }
 
-        LOG(LoggingType::Info, "Unloading game module: " + m_module_path.string());
+        LOG(LoggingType::Info, "Unloading game module: " + m_libraries.at(GAME_LIBRARY_ID).path.string());
 
         // Destroy module-owned objects (e.g. script instances) before closing the library
         for (auto &[id, callback] : m_pre_unload_callbacks) {
@@ -180,15 +222,14 @@ namespace AE::Application::Managers {
         m_script_factories.clear();
 
         // Allow the module to clean up anything else it registered (e.g. custom systems)
-        if (auto unregister_fn = reinterpret_cast<UnregisterGameModuleFn>(GetSymbol("UnregisterGameModule"))) {
+        if (auto unregister_fn =
+                reinterpret_cast<UnregisterGameModuleFn>(GetLibrarySymbol(GAME_LIBRARY_ID, "UnregisterGameModule"))) {
             unregister_fn();
         }
 
         g_app.GetEventManager().Clear();
 
-        CloseLibrary(m_module_handle);
-        m_module_handle = nullptr;
-        m_module_path.clear();
+        UnloadLibraryInternal(GAME_LIBRARY_ID);
 
         LOG(LoggingType::Info, "Game module unloaded.");
     }

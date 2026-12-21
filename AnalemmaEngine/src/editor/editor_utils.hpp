@@ -204,14 +204,12 @@ namespace AE::Editor {
     }
 
     inline void SaveConfig() {
-        std::shared_ptr<AE::Core::ISerializer> serializer =
-            g_app.GetSerializationManager().GetSerializer("BasicSerializer");
-        if (!serializer->FileExists(AE::Core::CONFIG_DIRECTORY / AE::Core::CONFIG_NAME)) {
-            LOG(AE::Core::LoggingType::Warning,
-                "Config file could not be found, creating a new one (default settings).");
+        if (!g_app.GetSerializationManager().Deserialize(
+                "Serializer", AE::Core::CONFIG_DIRECTORY / AE::Core::CONFIG_NAME, g_config)) {
+            LOG(AE::Core::LoggingType::Info, "Config file could not be found, creating a new one (default settings).");
+            g_app.GetSerializationManager().Serialize("Serializer", AE::Core::CONFIG_DIRECTORY / AE::Core::CONFIG_NAME,
+                                                      g_config);
         }
-
-        serializer->Serialize(AE::Core::CONFIG_DIRECTORY / AE::Core::CONFIG_NAME, g_config);
     }
 
 } // namespace AE::Editor

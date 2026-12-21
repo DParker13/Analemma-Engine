@@ -12,21 +12,22 @@
 
 #include <AnalemmaEngine/core/project.hpp>
 
+#include <filesystem>
+#include <vector>
+
 namespace AE::Editor::Managers {
     /**
      * @brief Compiles a project's game module at runtime.
      *
-     * Generates a CMake project under "<project>/.ae/module_build" from the "Sources"
-     * listed in the project file, using the module SDK file produced by the engine build
-     * (include paths + ae_add_game_module helper). The module is only rebuilt when a
-     * source file is newer than the existing module or the source list changed.
+     * Discovers sources under "<project>/scripts" and generates a CMake project under
+     * "<project>/.ae/module_build" using the module SDK produced by the engine build.
      */
     class ModuleBuilder {
     public:
         /**
-         * @brief Build the project's game module from its listed sources (if out of date).
-         * @param project Project whose "Sources" and "module" entries describe the build.
-         * @return true if the module is up to date or was built successfully.
+         * @brief Discover script sources and build the project's game module.
+         * @param project Project whose scripts directory contains module sources.
+         * @return true if there are no sources or the module was built successfully.
          */
         static bool BuildModule(const Core::Project &project);
     };

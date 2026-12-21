@@ -42,7 +42,7 @@ namespace AE::Core {
                 m_file_directory = std::move(file_directory);
             }
             if (m_file_name.empty()) {
-                m_file_name = GenerateFileName();
+                m_file_name = GenerateFileNameWithoutExtension();
             }
         }
 
@@ -54,7 +54,7 @@ namespace AE::Core {
 
         void SetName(std::string name) {
             m_name = name;
-            m_file_name = GenerateFileName();
+            m_file_name = GenerateFileNameWithoutExtension();
         }
 
         const std::string &GetName() const { return m_name; }
@@ -79,18 +79,15 @@ namespace AE::Core {
 
     private:
         /// @brief Generates a lowercase filename from the scene name, replacing spaces with underscores.
-        /// @return The scene filename with the "_scene.yaml" suffix.
-        std::string GenerateFileName() const {
+        /// @return The scene filename.
+        std::string GenerateFileNameWithoutExtension() const {
             std::string filename = m_name;
             for (char &character : filename) {
                 character =
                     character == ' ' ? '_' : static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
             }
-#if GAME_RELEASE_BUILD
-            return filename + ".dat";
-#else
-            return filename + ".yaml";
-#endif
+
+            return filename;
         }
     };
 } // namespace AE::Core

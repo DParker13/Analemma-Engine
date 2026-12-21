@@ -18,15 +18,17 @@
 namespace AE::Editor {
     void NewProjectWindow::RenderWindow() {
         if (ImGui::Begin(m_name.c_str(), &m_open)) {
-            std::string directory = m_new_project.m_directory.string();
-            ImGui::InputText("Project Name", &m_new_project.m_name);
+            std::string directory = m_new_project.GetDirectory().string();
+            std::string name = m_new_project.GetName();
+            ImGui::InputText("Project Name", &name);
+            m_new_project.SetName(name);
             if (ImGui::InputText("Project Directory", &directory)) {
-                m_new_project.m_directory = std::filesystem::path(directory);
+                m_new_project.SetDirectory(std::filesystem::path(directory));
             }
             ImGui::SameLine();
             if (ImGui::Button("...")) {
                 ShowFolderDialog(g_app.GetWindow(), [this](std::string_view directory) {
-                    m_new_project.m_directory = std::filesystem::path(directory);
+                    m_new_project.SetDirectory(std::filesystem::path(directory));
                 });
             }
 

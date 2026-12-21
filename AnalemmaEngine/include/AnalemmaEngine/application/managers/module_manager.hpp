@@ -1,7 +1,7 @@
 /**
  * @file module_manager.hpp
  * @author Daniel Parker (DParker13)
- * @brief Loads and unloads native game modules (shared libraries) at runtime.
+ * @brief Loads and unloads native shared libraries and game modules at runtime.
  * @version 0.1
  * @date 2026-10-30
  *
@@ -19,6 +19,8 @@
 #include <utility>
 #include <vector>
 
+#include <SDL3/SDL_loadso.h>
+
 #include <AnalemmaEngine/core/scene.hpp>
 #include <AnalemmaEngine/core/script_base.hpp>
 
@@ -31,19 +33,7 @@ namespace AE::Application::Managers {
     /// @brief Optional entry point signature a game module may export as `UnregisterGameModule`.
     using UnregisterGameModuleFn = void (*)();
 
-    /**
-     * @brief Manages a runtime-loaded native game module (shared library).
-     *
-     * A game module is a shared library built against the engine that exports
-     * `extern "C" bool RegisterGameModule(ModuleManager &)`. The engine-generated entry
-     * point registers script factories collected by `AE_REGISTER_SCRIPT`. The module is
-     * loaded when a project that
-     * declares one is opened and unloaded when the project is closed or the application exits.
-     *
-     * Unload ordering matters: anything whose code lives inside the module (script
-     * instances, module-registered scenes) must be destroyed before the library is closed.
-     * Systems holding module-created objects register pre-unload callbacks to do so.
-     */
+    /// @brief Manages runtime-loaded libraries and game-module registrations.
     class ModuleManager {
     public:
         using ScriptFactory = std::function<std::unique_ptr<Core::ScriptBase>()>;
@@ -54,19 +44,43 @@ namespace AE::Application::Managers {
         ModuleManager(const ModuleManager &) = delete;
         ModuleManager &operator=(const ModuleManager &) = delete;
 
-        /// @brief Load a game module and call its RegisterGameModule entry point.
+        // Shared library management
+
+        /// @brief Load a shared library and associate it with an ID.
+        /// @param id Unique ID used to retrieve and unload the library.
         /// @param path Path to the shared library.
+        /// @return True if the library was loaded successfully.
+        bool LoadLibrary(const std::string &id, const std::filesystem::path &path);
+
+        /// @brief Unload a library by ID.
+        /// @param id ID supplied when the library was loaded.
+        void UnloadLibrary(const std::string &id);
+
+        /// @brief Whether a library with the given ID is loaded.
+        bool IsLibraryLoaded(const std::string &id) const;
+
+        /// @brief Retrieve a symbol from a loaded library.
+        /// @param id ID supplied when the library was loaded.
+        /// @param name Exported symbol name.
+        /// @return The symbol address, or nullptr if unavailable.
+        void *GetLibrarySymbol(const std::string &id, const char *name) const;
+
+        /// @brief Resolve a library path, trying platform-specific prefixes/extensions.
+        /// @param path Path to the library.
+        /// @return The resolved path, or an empty path if no candidate exists.
+        static std::filesystem::path ResolveLibraryPath(const std::filesystem::path &path);
+
+        // Game module lifecycle
+
+        /// @brief Load a game module and call its RegisterGameModule entry point.
+        /// @param path Path to the game module library.
         /// @return True if the module was loaded and registered successfully.
-        bool LoadModule(const std::filesystem::path &path);
+        bool LoadGameModule(const std::filesystem::path &path);
 
-        /// @brief Unload the current module, destroying module-owned objects first.
-        void UnloadModule();
+        /// @brief Unload the game module, destroying module-owned objects first.
+        void UnloadGameModule();
 
-        /// @brief Whether a game module is currently loaded.
-        bool IsModuleLoaded() const { return m_module_handle != nullptr; }
-
-        /// @brief Path of the currently loaded module (empty when none is loaded).
-        const std::filesystem::path &GetModulePath() const { return m_module_path; }
+        // Script registry
 
         /// @brief Register a script type under a name.
         /// @tparam T Script type inheriting from AE::Core::ScriptBase.
@@ -84,7 +98,9 @@ namespace AE::Application::Managers {
             m_script_factories[name] = std::move(factory);
         }
 
-        /// @brief Whether a script with the given name has been registered.
+        /// @brief Check if a script with the given name has been registered.
+        /// @param name Registered script name.
+        /// @return True if the script is registered, false otherwise.
         bool HasScript(const std::string &name) const;
 
         /// @brief Create a new instance of a registered script.
@@ -92,27 +108,30 @@ namespace AE::Application::Managers {
         /// @return New script instance, or nullptr if the name is not registered.
         std::unique_ptr<Core::ScriptBase> CreateScript(const std::string &name) const;
 
+        // Game module unload callbacks
+
         /// @brief Add a callback invoked before the module is unloaded.
         /// @param callback Function to invoke before unloading.
         /// @return Callback id for later removal.
         size_t AddPreUnloadCallback(std::function<void()> callback);
 
         /// @brief Remove a previously added pre-unload callback.
+        /// @param id Callback id returned by AddPreUnloadCallback.
         void RemovePreUnloadCallback(size_t id);
 
-        /// @brief Resolve a module path, trying platform-specific prefixes/extensions.
-        /// @param path Path to the module.
-        /// @return The resolved path, or an empty path if no candidate exists.
-        static std::filesystem::path ResolveModulePath(const std::filesystem::path &path);
-
     private:
-        void *GetSymbol(const char *name) const;
+        struct LoadedLibrary {
+            SDL_SharedObject *handle = nullptr;
+            std::filesystem::path path;
+        };
 
-        void *m_module_handle = nullptr;
-        std::filesystem::path m_module_path;
+        std::unordered_map<std::string, LoadedLibrary> m_libraries;
         std::unordered_map<std::string, ScriptFactory> m_script_factories;
         std::vector<std::string> m_module_scene_names;
         std::unordered_map<size_t, std::function<void()>> m_pre_unload_callbacks;
         size_t m_next_callback_id = 0;
+
+        bool LoadLibraryInternal(const std::string &id, const std::filesystem::path &path);
+        void UnloadLibraryInternal(const std::string &id);
     };
 } // namespace AE::Application::Managers

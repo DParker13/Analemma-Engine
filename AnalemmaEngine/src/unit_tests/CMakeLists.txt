@@ -8,15 +8,18 @@ add_executable(AnalemmaEngine_Managers_Test
     yaml_serialization_reader_test.cpp
     binary_serializer_test.cpp
     component_property_renderers_test.cpp
+    ../editor/component_property_renderers.cpp
 )
 
 target_include_directories(AnalemmaEngine_Managers_Test PRIVATE
+    ${imgui_SOURCE_DIR}
     ${catch2_SOURCE_DIR}/src
 )
 
 target_link_libraries(AnalemmaEngine_Managers_Test PRIVATE
     AnalemmaEngine_Application
     AnalemmaEngine_Serializers
+    imgui
     Catch2::Catch2WithMain
 )
 

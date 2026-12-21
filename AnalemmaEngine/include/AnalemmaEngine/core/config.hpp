@@ -25,7 +25,7 @@ namespace AE::Core {
 
     // Config
     inline const std::filesystem::path CONFIG_DIRECTORY = "./"; // Path to the config file
-    inline const std::string CONFIG_NAME = "config.yaml";       // Config file name
+    inline const std::string CONFIG_NAME = "config";            // Config file name
 
     // Logging
     inline const std::string LOG_FILE_NAME = "AnalemmaEngine.log"; // Log file name
@@ -41,14 +41,8 @@ namespace AE::Core {
         Config() {
             m_log_directory = "./logs";
             m_startup_project_path = "";
-
-#if GAME_RELEASE_BUILD
-            m_logging_level = LoggingType::Error;
-            m_log_to_console = false;
-#else
-            m_logging_level = LoggingType::Debug;
+            m_logging_level = LoggingType::Info;
             m_log_to_console = true;
-#endif
         }
 
         std::filesystem::path GetLogDirectory() const { return m_log_directory; }

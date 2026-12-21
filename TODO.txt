@@ -1,8 +1,4 @@
 Currently Working On:
-- Simplify game builds by removing it from the main engine CMAKE file
-    + Instead of using the same CMAKE for game release builds, the engine should dynamically load
-    the editor binary.
-    + If the editor binary isn't present, then it acts like a release build of the game.
 
 High Priority
 - Defer structural ECS changes (create/destroy entity, add/remove component) to a command queue flushed between systems

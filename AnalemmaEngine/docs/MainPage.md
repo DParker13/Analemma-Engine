@@ -111,16 +111,18 @@ The working directory is important for locating copied assets.
 ctest --test-dir build -C Debug --output-on-failure
 ```
 
-Tests are built when `GAME_RELEASE_BUILD` is disabled.
-
 ## Getting Started
 
 ### Opening a Project
 1. Start the engine and create or open a project in the editor.
 2. Load a scene and use the editor's play controls.
 
-The project's `Sources` list identifies native script files. When a project is
-loaded, the editor builds its game module from those sources and loads it. See
+The editor discovers C and C++ source and header files recursively under the
+project's `scripts/` directory. When a project is loaded, the editor builds and
+loads its game module. Use **Project > Build Module** to pick up additions,
+changes, or removals after loading; the Source Tree shows the most recently
+discovered files. Existing project `Sources` lists are ignored and removed on
+save; move any sources outside `scripts/` into that directory. See
 `Example Project/scripts/` for working scripts.
 
 ### Creating a Native Script
@@ -137,8 +139,8 @@ public:
 AE_REGISTER_SCRIPT_AS(ExampleScript, "ExampleScript")
 ```
 
-Add the source file to the project's `Sources` list and set an entity's `Script`
-component name to `ExampleScript`. Scripts can also implement `OnUpdate`,
+Place the source file under the project's `scripts/` directory and set an entity's
+`Script` component name to `ExampleScript`. Scripts can also implement `OnUpdate`,
 `OnFixedUpdate`, `OnEvent`, and `OnDestroy`.
 
 ### Creating Custom Components

@@ -8,19 +8,7 @@
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug",
-                "GAME_RELEASE_BUILD": "OFF"
-            }
-        },
-        {
-            "name": "debug-game-release",
-            "displayName": "Debug Game Release",
-            "description": "Configure a debug build with the game release configuration enabled",
-            "generator": "Ninja",
-            "binaryDir": "${sourceDir}/build-debug-release",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug",
-                "GAME_RELEASE_BUILD": "ON"
+                "CMAKE_BUILD_TYPE": "Debug"
             }
         },
         {
@@ -30,8 +18,7 @@
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build-release",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release",
-                "GAME_RELEASE_BUILD": "ON"
+                "CMAKE_BUILD_TYPE": "Release"
             }
         }
     ],
@@ -39,10 +26,6 @@
         {
             "name": "debug",
             "configurePreset": "debug"
-        },
-        {
-            "name": "debug-game-release",
-            "configurePreset": "debug-game-release"
         },
         {
             "name": "release",

@@ -14,58 +14,60 @@
 #include <AnalemmaEngine/core/config.hpp>
 #include <AnalemmaEngine/core/iserializable.hpp>
 #include <filesystem>
-#include <iostream>
 #include <string>
-#include <vector>
 
 namespace AE::Core {
     class Project : public ISerializable {
-    public:
+    private:
         std::string m_name = "New Project";
-        float m_version = VERSION;
-        std::string m_file_name = "new_project.yaml";
-        std::filesystem::path m_directory = std::filesystem::current_path();
-        std::vector<std::filesystem::path>
-            m_sources; /// Module source files (hpp/cpp), relative to m_directory or absolute
+        float m_version;
+        std::string m_file_name;
+        std::filesystem::path m_directory;
+
+    public:
+        Project() : m_version(VERSION) {
+            m_file_name = GenerateFileNameWithoutExtension();
+            m_directory = std::filesystem::current_path();
+        }
+
+        std::string GetName() const { return m_name; }
+        void SetName(std::string_view name) {
+            m_name = name;
+            m_file_name = GenerateFileNameWithoutExtension();
+        }
+        float GetVersion() const { return m_version; }
+        std::string GetFileName() const { return m_file_name; }
+        std::filesystem::path GetDirectory() const { return m_directory; }
+        void SetDirectory(std::filesystem::path const &directory) { m_directory = directory; }
 
         void Serialize(ISerializationWriter &out) const override {
             out.BeginSection("Project");
             out.Write("name", m_name);
             out.Write("version", m_version);
             out.EndSection();
-
-            if (!m_sources.empty()) {
-                auto project_directory = m_directory.lexically_normal();
-                if (project_directory.is_relative()) {
-                    project_directory = std::filesystem::absolute(project_directory).lexically_normal();
-                }
-
-                std::vector<std::filesystem::path> relative_sources;
-                relative_sources.reserve(m_sources.size());
-                for (const auto &source : m_sources) {
-                    if (source.is_relative()) {
-                        relative_sources.push_back(source.lexically_normal());
-                        continue;
-                    }
-
-                    const auto relative_source = source.lexically_normal().lexically_relative(project_directory);
-                    relative_sources.push_back(relative_source.empty() ? source : relative_source);
-                }
-                out.Write("Sources", relative_sources);
-            }
         }
 
         void Deserialize(ISerializationReader &in) override {
             in.BeginSection("Project");
-            in.Read("name", m_name);
+            std::string name;
+            in.Read("name", name);
+            SetName(name);
             in.Read("version", m_version);
             m_directory = in.GetSourcePath().parent_path();
             in.EndSection();
+        }
 
-            m_sources.clear();
-            if (in.Has("Sources")) {
-                in.Read("Sources", m_sources);
+    private:
+        /// @brief Generates a lowercase filename from the scene name, replacing spaces with underscores.
+        /// @return The scene filename.
+        std::string GenerateFileNameWithoutExtension() const {
+            std::string filename = m_name;
+            for (char &character : filename) {
+                character =
+                    character == ' ' ? '_' : static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
             }
+
+            return filename;
         }
     };
 } // namespace AE::Core

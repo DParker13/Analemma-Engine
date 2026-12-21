@@ -147,42 +147,40 @@ namespace AE::Application::Managers {
     /// @brief Serializes the specified scene and its entities.
     /// @param path The file path to serialize the scene to.
     /// @param scene The scene to serialize.
-    void SceneManager::SerializeScene(std::shared_ptr<Scene> scene) {
+    void SceneManager::SerializeScene(std::shared_ptr<Scene> scene, std::string file_extension) {
         if (!scene) {
             LOG(LoggingType::Warning, "No scene to serialize.");
             return;
         }
 
         // Serialize scene first, then append entities to file
-        if (auto scene_serializer = g_app.GetSerializationManager().GetSerializer("BasicSerializer")) {
-            scene_serializer->Serialize(scene->GetFilePath(), *scene);
+        if (g_app.GetSerializationManager().Serialize("Serializer", scene->GetFilePath(), file_extension, *scene)) {
             LOG(LoggingType::Info, "Scene \"" + scene->GetName() + "\" serialized.");
         }
-        if (auto entity_serializer = g_app.GetSerializationManager().GetSerializer("EntitySerializer")) {
-            entity_serializer->Serialize(scene->GetFilePath(), *scene, true);
+        else {
+            LOG(LoggingType::Error, "Failed to serialize scene \"" + scene->GetName() + "\".");
+        }
+        if (g_app.GetSerializationManager().Serialize("EntitySerializer", scene->GetFilePath(), file_extension, *scene,
+                                                      true)) {
             LOG(LoggingType::Info, "Scene \"" + scene->GetName() + "\" entities serialized.");
+        }
+        else {
+            LOG(LoggingType::Error, "Failed to serialize scene \"" + scene->GetName() + "\" entities.");
         }
     }
 
-    /// @brief Deserializes a scene from the specified file path.
-    /// @param path The file path to the scene to deserialize.
+    /// @brief Deserializes a scene from the specified file path. The correct serializer will be used based on the file
+    /// type (.yaml or .dat)
+    /// @param file_path The file path to the scene to deserialize.
     /// @param load_entities Whether to load the entities in the scene.
     /// @return The deserialized scene, or nullptr if deserialization failed.
-    void SceneManager::DeserializeAndRegisterScene(std::filesystem::path path) {
-        if (std::filesystem::exists(path) == false) {
-            LOG(LoggingType::Warning, "Scene file does not exist: " + path.string());
-            return;
+    void SceneManager::DeserializeAndRegisterScene(std::filesystem::path file_path) {
+        auto scene = std::make_shared<Scene>(file_path);
+        if (g_app.GetSerializationManager().Deserialize("Serializer", file_path, *scene)) {
+            LOG(LoggingType::Info, "Scene \"" + scene->GetName() + "\" deserialized.");
         }
-
-        auto scene = std::make_shared<Scene>(path);
-        if (auto scene_serializer = g_app.GetSerializationManager().GetSerializer("BasicSerializer")) {
-            bool success = scene_serializer->Deserialize(path, *scene);
-            if (success) {
-                LOG(LoggingType::Info, "Scene \"" + scene->GetName() + "\" deserialized.");
-            }
-            else {
-                return;
-            }
+        else {
+            return;
         }
 
         RegisterScene(scene);
@@ -191,8 +189,7 @@ namespace AE::Application::Managers {
     /// @brief Deserializes the entities of a given scene.
     /// @param scene The scene whose entities are to be deserialized.
     void SceneManager::DeserializeSceneEntities(std::shared_ptr<Scene> scene) {
-        if (auto entity_serializer = g_app.GetSerializationManager().GetSerializer("EntitySerializer")) {
-            entity_serializer->Deserialize(scene->GetFilePath(), *scene);
+        if (g_app.GetSerializationManager().Deserialize("EntitySerializer", scene->GetFilePath(), *scene)) {
             LOG(LoggingType::Info, "Scene \"" + scene->GetName() + "\" entities deserialized.");
         }
     }

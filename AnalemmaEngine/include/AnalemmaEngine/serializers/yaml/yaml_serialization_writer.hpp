@@ -31,7 +31,7 @@ namespace AE::Serializers {
             return *this;
         }
 
-        bool WriteToFile(const std::filesystem::path &filepath,
+        bool WriteToFile(const std::filesystem::path &file_path,
                          Core::ISerializationWriter::FileWriteMode mode =
                              Core::ISerializationWriter::FileWriteMode::Overwrite) const override;
 

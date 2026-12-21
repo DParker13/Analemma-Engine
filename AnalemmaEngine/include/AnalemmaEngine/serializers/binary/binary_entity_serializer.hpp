@@ -1,7 +1,7 @@
 /**
- * @file binary_scene_serializer.hpp
+ * @file binary_entity_serializer.hpp
  * @author Daniel Parker (DParker13)
- * @brief Serializes and deserializes scenes to/from a compact binary format (.hbs).
+ * @brief Serializes and deserializes entities to/from a compact binary format (.dat).
  *
  * Binary format (little-endian):
  *   [4]     magic "HBSC"
@@ -49,8 +49,9 @@ namespace AE::Serializers {
     public:
         BinaryEntitySerializer() = default;
 
-        bool Serialize(std::filesystem::path filepath, Core::ISerializable &object, bool append = false) override;
-        bool Deserialize(std::filesystem::path filepath, Core::ISerializable &object) override;
+        bool Serialize(std::filesystem::path file_path, Core::ISerializable &object, bool append = false) override;
+        bool Deserialize(std::filesystem::path file_path, Core::ISerializable &object) override;
+        std::string GetFileExtension() const override { return ".dat"; }
 
     private:
         void MapParentEntities();

@@ -1,7 +1,7 @@
 /**
  * @file source_tree_window.cpp
  * @author Daniel Parker (DParker13)
- * @brief Implementation of the window for managing the project source tree.
+ * @brief Implementation of the window for viewing discovered script sources.
  * @version 0.1
  * @date 2026-12-02
  *
@@ -16,7 +16,6 @@
 #include <filesystem>
 #include <imgui.h>
 #include <iterator>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -69,12 +68,9 @@ namespace AE::Editor {
             }
         }
 
-        /// @brief Renders a source tree node and its descendants, deferring edits until traversal is complete.
+        /// @brief Renders a source tree node and its descendants.
         /// @param node The node whose children are rendered
-        /// @param to_remove Receives the path of a file selected for removal
-        /// @param add_to Receives the path of a directory selected for adding a file
-        void RenderNode(const SourceNode &node, std::optional<std::filesystem::path> &to_remove,
-                        std::optional<std::filesystem::path> &add_to) {
+        void RenderNode(const SourceNode &node) {
             std::vector<const SourceNode *> children;
             children.reserve(node.GetChildren().size());
             for (const auto &child : node.GetChildren()) {
@@ -95,26 +91,14 @@ namespace AE::Editor {
                 if (!entry.is_file) {
                     const bool open = ImGui::TreeNodeEx(entry.name.c_str(),
                                                         ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed);
-                    if (ImGui::BeginPopupContextItem()) {
-                        if (ImGui::MenuItem("Add File")) {
-                            add_to = entry.path;
-                        }
-                        ImGui::EndPopup();
-                    }
                     if (open) {
-                        RenderNode(*child, to_remove, add_to);
+                        RenderNode(*child);
                         ImGui::TreePop();
                     }
                 }
                 else {
                     ImGui::TreeNodeEx(entry.name.c_str(),
                                       ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen);
-                    if (ImGui::BeginPopupContextItem()) {
-                        if (ImGui::MenuItem("Remove")) {
-                            to_remove = entry.path;
-                        }
-                        ImGui::EndPopup();
-                    }
                     if (ImGui::IsItemHovered()) {
                         ImGui::SetTooltip("%s", entry.path.string().c_str());
                     }
@@ -128,28 +112,17 @@ namespace AE::Editor {
         if (ImGui::Begin(m_name.c_str(), &m_open)) {
             auto &project = m_project_manager.m_project;
 
-            const auto project_directory = project.m_directory.lexically_normal();
+            const auto project_directory = std::filesystem::absolute(project.GetDirectory()).lexically_normal();
             const auto root_name = project_directory.filename().string();
             SourceTree tree(SourceEntry{root_name.empty() ? "Project" : root_name, project_directory, false});
-            for (const auto &file : project.m_sources) {
+            for (const auto &file : std::filesystem::directory_iterator(m_project_manager.GetProjectScripts())) {
                 InsertSource(tree, project_directory, file);
             }
 
-            if (m_project_manager.m_project.m_sources.empty()) {
-                if (ImGui::Button("Add File")) {
-                    m_project_manager.AddFile(project_directory);
-                }
+            if (std::filesystem::is_empty(m_project_manager.GetProjectScripts())) {
+                ImGui::TextUnformatted("No script sources found. Add files to scripts/ and build the module.");
             }
-
-            std::optional<std::filesystem::path> to_remove;
-            std::optional<std::filesystem::path> add_to;
-            RenderNode(tree.GetRoot(), to_remove, add_to);
-            if (to_remove) {
-                m_project_manager.RemoveFile(*to_remove);
-            }
-            if (add_to) {
-                m_project_manager.AddFile(*add_to);
-            }
+            RenderNode(tree.GetRoot());
         }
         ImGui::End();
     }

@@ -13,7 +13,6 @@
 #include <imgui.h>
 
 #include "editor_utils.hpp"
-#include "managers/module_builder.hpp"
 #include "menu.hpp"
 
 namespace AE::Editor {
@@ -34,16 +33,16 @@ namespace AE::Editor {
             if (ImGui::BeginMenu("Project")) {
                 bool can_build = !m_build_manager->IsBuildInProgress() &&
                                  g_app.GetAppStateManager().IsState(Application::Managers::ApplicationState::Stopped) &&
-                                 m_project_manager->m_project.m_name != "";
+                                 m_project_manager->m_project.GetName() != "";
 
                 if (ImGui::MenuItem("Build Full Project", nullptr, false, can_build)) {
                     m_build_manager->BuildProject();
                 }
                 if (ImGui::MenuItem("Build Module", nullptr, false, can_build)) {
-                    if (Managers::ModuleBuilder::BuildModule(m_project_manager->m_project)) {
-                        g_app.GetModuleManager().UnloadModule();
-                        g_app.GetModuleManager().LoadModule(m_project_manager->m_project.m_directory /
-                                                            "bin/game_module");
+                    g_app.GetModuleManager().UnloadGameModule();
+                    if (m_project_manager->BuildModule()) {
+                        g_app.GetModuleManager().LoadGameModule(m_project_manager->m_project.GetDirectory() /
+                                                                "bin/game_module");
                     }
                 }
                 ImGui::EndMenu();

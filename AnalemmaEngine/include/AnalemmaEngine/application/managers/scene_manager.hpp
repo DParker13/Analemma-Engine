@@ -56,8 +56,8 @@ namespace AE::Application::Managers {
         void UnregisterScene(std::string name);
         void SwitchScene(std::shared_ptr<Scene> scene);
         void SwitchScene(std::string name);
-        void SerializeScene(std::shared_ptr<Scene> scene);
-        void DeserializeAndRegisterScene(std::filesystem::path path);
+        void SerializeScene(std::shared_ptr<Scene> scene, std::string file_extension);
+        void DeserializeAndRegisterScene(std::filesystem::path file_path);
         void DeserializeSceneEntities(std::shared_ptr<Scene> scene);
     };
 } // namespace AE::Application::Managers

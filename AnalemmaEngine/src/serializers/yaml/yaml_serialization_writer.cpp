@@ -14,15 +14,15 @@
 #include <AnalemmaEngine/serializers/yaml/yaml_serialization_writer.hpp>
 
 namespace AE::Serializers {
-    bool YamlWriter::WriteToFile(const std::filesystem::path &filepath,
+    bool YamlWriter::WriteToFile(const std::filesystem::path &file_path,
                                  Core::ISerializationWriter::FileWriteMode mode) const {
         const bool append = mode == Core::ISerializationWriter::FileWriteMode::Append;
         const bool has_existing_content =
-            append && std::filesystem::exists(filepath) && std::filesystem::file_size(filepath) > 0;
+            append && std::filesystem::exists(file_path) && std::filesystem::file_size(file_path) > 0;
         std::ios::openmode open_mode = std::ios::out;
         open_mode |= append ? std::ios::app : std::ios::trunc;
 
-        std::ofstream file{filepath, open_mode};
+        std::ofstream file{file_path, open_mode};
         if (!file) {
             return false;
         }

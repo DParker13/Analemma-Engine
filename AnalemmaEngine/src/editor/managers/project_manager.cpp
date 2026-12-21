@@ -9,9 +9,7 @@
  *
  */
 
-#include <algorithm>
 #include <cctype>
-#include <set>
 #include <yaml-cpp/yaml.h>
 
 #include <AnalemmaEngine/application/application.hpp>
@@ -23,39 +21,37 @@
 namespace AE::Editor::Managers {
     using namespace Core;
 
-    namespace {
-        constexpr SDL_DialogFileFilter kSourceFileFilters[] = {{"Source Files", "cpp;cc;cxx;c;h;hpp;hh;hxx"}};
-    } // namespace
-
     /**
      * @brief Create a new project at the specified path. This is called after the user selects a path in the new
      * project dialog.
      */
     void ProjectManager::CreateNewProject(const Project &project) {
-        LOG(LoggingType::Info, "Creating new project at path: " + (project.m_directory / project.m_file_name).string());
+        LOG(LoggingType::Info,
+            "Creating new project at path: " + (project.GetDirectory() / project.GetFileName()).string());
         m_project = project;
 
         SetupProjectDirectories();
         SaveProject();
 
         // Update startup project path with newly created project
-        g_config.SetStartupProjectPath((m_project.m_directory / m_project.m_file_name).string());
+        g_config.SetStartupProjectPath(GetProjectFile());
         SaveConfig();
     }
 
     /// @brief Set up the standard project directory structure under the main project path. This includes creating an
-    /// "assets" directory with subdirectories for fonts, music, and sprites.
+    /// "scripts" and "assets" directories, with asset subdirectories for fonts, music, and sprites.
     void ProjectManager::SetupProjectDirectories() {
-        LOG(LoggingType::Debug, "Setting up project directories under: " + m_project.m_directory.string());
-        std::filesystem::create_directories(m_project.m_directory / "assets" / "fonts");
-        std::filesystem::create_directories(m_project.m_directory / "assets" / "music");
-        std::filesystem::create_directories(m_project.m_directory / "assets" / "sprites");
+        LOG(LoggingType::Debug, "Setting up project directories under: " + m_project.GetDirectory().string());
+        std::filesystem::create_directories(GetProjectAssets() / "fonts");
+        std::filesystem::create_directories(GetProjectAssets() / "music");
+        std::filesystem::create_directories(GetProjectAssets() / "sprites");
+        std::filesystem::create_directories(GetProjectScripts());
     }
 
     /// @brief Load the current project using its stored file path.
     void ProjectManager::LoadProject() {
-        if (!m_project.m_name.empty() && !m_project.m_directory.empty()) {
-            LoadProject(m_project.m_directory / m_project.m_file_name);
+        if (!m_project.GetName().empty() && !m_project.GetDirectory().empty()) {
+            LoadProject(GetProjectFile());
         }
         else {
             LOG(LoggingType::Error, "Failed to load project from existing instance");
@@ -67,42 +63,35 @@ namespace AE::Editor::Managers {
     void ProjectManager::LoadProject(std::filesystem::path const &path) {
         LOG(LoggingType::Debug, "Loading project: " + path.string());
         try {
-            std::shared_ptr<Core::ISerializer> serializer =
-                g_app.GetSerializationManager().GetSerializer("BasicSerializer");
-            serializer->Deserialize(path, m_project);
-            m_project.m_file_name = path.filename().string();
-
-            // Unload any previously loaded game module and load the new project's module (if declared)
-            auto &module_manager = g_app.GetModuleManager();
-            module_manager.UnloadModule();
-            if (!m_project.m_sources.empty()) {
-                // Compile the module from the project's listed sources (no-op when up to date)
-                if (!ModuleBuilder::BuildModule(m_project)) {
-                    LOG(LoggingType::Error, "Game module build failed for project: " + m_project.m_name);
+            if (g_app.GetSerializationManager().Deserialize("Serializer", path, m_project)) {
+                // Unload any previously loaded game module and load the new project's module (if declared)
+                auto &module_manager = g_app.GetModuleManager();
+                module_manager.UnloadGameModule();
+                if (!BuildModule()) {
+                    LOG(LoggingType::Error, "Game module build failed for project: " + m_project.GetName());
+                }
+                else if (!GetProjectScripts().empty()) {
+                    std::filesystem::path module_path = GetProjectDirectory() / "bin/game_module";
+                    if (!module_manager.LoadGameModule(module_path)) {
+                        LOG(LoggingType::Error, "Failed to load game module for project: " + m_project.GetName());
+                    }
                 }
 
-                std::filesystem::path module_path = "bin/game_module";
-                if (module_path.is_relative()) {
-                    module_path = m_project.m_directory / module_path;
-                }
+                g_app.GetSceneManager().RegisterAllScenesInDirectory(GetProjectScenes());
 
-                if (!module_manager.LoadModule(module_path)) {
-                    LOG(LoggingType::Error, "Failed to load game module for project: " + m_project.m_name);
-                }
+                // Update startup project path with newly loaded project
+                g_config.SetStartupProjectPath(path);
+                SaveConfig();
+
+                LOG(LoggingType::Info, "Successfully loaded project: " + m_project.GetName() + "(" +
+                                           m_project.GetDirectory().string() + ")");
             }
-
-            auto &scene_manager = g_app.GetSceneManager();
-            scene_manager.RegisterAllScenesInDirectory(m_project.m_directory / "scenes");
-
-            // Update startup project path with newly loaded project
-            g_config.SetStartupProjectPath(path);
-            SaveConfig();
-
-            LOG(LoggingType::Info,
-                "Successfully loaded project: " + m_project.m_name + "(" + m_project.m_directory.string() + ")");
+            else {
+                LOG(LoggingType::Error, "Failed to load project: " + path.string());
+            }
         } catch (YAML::Exception &) {
             LOG(LoggingType::Error,
-                "Failed to load project: " + m_project.m_name + "(" + m_project.m_directory.string() + ")");
+                "Failed to load project: " + m_project.GetName() + "(" + m_project.GetDirectory().string() + ")");
         }
     }
 
@@ -114,45 +103,15 @@ namespace AE::Editor::Managers {
 
     /// @brief Save the current project data to the project file.
     void ProjectManager::SaveProject() {
-        auto project_serializer = g_app.GetSerializationManager().GetSerializer("BasicSerializer");
-        project_serializer->Serialize(m_project.m_directory / m_project.m_file_name, m_project);
-    }
-
-    /// @brief Add a new source file to the current project.
-    /// @param start_directory Optional directory the file dialog opens in.
-    void ProjectManager::AddFile(const std::filesystem::path &start_directory) {
-        ShowFileDialog(
-            g_app.GetWindow(), kSourceFileFilters, static_cast<int>(std::size(kSourceFileFilters)),
-            [this](std::string_view path) {
-                const std::filesystem::path file(path);
-                const auto ext = file.extension();
-                static const std::set<std::filesystem::path> kValidExtensions = {".cpp", ".cc",  ".cxx", ".c",
-                                                                                 ".h",   ".hpp", ".hh",  ".hxx"};
-                const bool valid_ext = kValidExtensions.contains(ext);
-
-                if (!valid_ext || !std::filesystem::is_regular_file(file)) {
-                    LOG(LoggingType::Warning, "Source file is invalid: " + std::string(path));
-                    return;
-                }
-                if (std::find(m_project.m_sources.begin(), m_project.m_sources.end(), file) !=
-                    m_project.m_sources.end()) {
-                    return;
-                }
-
-                m_project.m_sources.push_back(file);
-                SaveProject();
-            },
-            start_directory.string());
-    }
-
-    /// @brief Remove a source file from the current project.
-    void ProjectManager::RemoveFile(std::filesystem::path file) {
-        auto it = std::find(m_project.m_sources.begin(), m_project.m_sources.end(), file);
-        if (it != m_project.m_sources.end()) {
-            m_project.m_sources.erase(it);
-            SaveProject();
+        if (g_app.GetSerializationManager().Serialize("Serializer", GetProjectFile(), m_project)) {
+            LOG(LoggingType::Info, "Project saved successfully: " + m_project.GetName());
+        }
+        else {
+            LOG(LoggingType::Error, "Failed to save project: " + m_project.GetName());
         }
     }
+
+    bool ProjectManager::BuildModule() { return ModuleBuilder::BuildModule(m_project); }
 
     /// @brief Generate a valid project file name based on the given project name.
     /// @param name The name of the project.

@@ -20,9 +20,9 @@ namespace AE::Serializers {
     using namespace Core;
     using namespace Components;
 
-    bool YamlEntitySerializer::Serialize(std::filesystem::path filepath, Core::ISerializable &object, bool append) {
-        if (filepath.empty()) {
-            LOG(Core::LoggingType::Error, "Failed to serialize YAML scene: filepath is empty.");
+    bool YamlEntitySerializer::Serialize(std::filesystem::path file_path, Core::ISerializable &object, bool append) {
+        if (file_path.empty()) {
+            LOG(Core::LoggingType::Error, "Failed to serialize YAML scene: file_path is empty.");
             return false;
         }
 
@@ -38,17 +38,18 @@ namespace AE::Serializers {
             SerializeEntities(writer, -1);
             writer << YAML::EndMap;
 
-            if (!out.good() || !writer.WriteToFile(filepath, append ? ISerializationWriter::FileWriteMode::Append
-                                                                    : ISerializationWriter::FileWriteMode::Overwrite)) {
-                LOG(Core::LoggingType::Error, "Failed to write YAML scene: " + filepath.string());
+            if (!out.good() ||
+                !writer.WriteToFile(file_path, append ? ISerializationWriter::FileWriteMode::Append
+                                                      : ISerializationWriter::FileWriteMode::Overwrite)) {
+                LOG(Core::LoggingType::Error, "Failed to write YAML scene: " + file_path.string());
                 return false;
             }
             return true;
         } catch (const std::exception &e) {
             LOG(Core::LoggingType::Error,
-                "Failed to serialize YAML scene: " + filepath.string() + " with error: " + e.what());
+                "Failed to serialize YAML scene: " + file_path.string() + " with error: " + e.what());
         } catch (...) {
-            LOG(Core::LoggingType::Error, "Failed to serialize YAML scene: " + filepath.string());
+            LOG(Core::LoggingType::Error, "Failed to serialize YAML scene: " + file_path.string());
         }
         return false;
     }
@@ -114,24 +115,24 @@ namespace AE::Serializers {
         out << YAML::EndMap;
     }
 
-    bool YamlEntitySerializer::Deserialize(std::filesystem::path filepath, Core::ISerializable &object) {
-        if (filepath.empty()) {
-            LOG(Core::LoggingType::Error, "Failed to deserialize YAML scene: filepath is empty.");
+    bool YamlEntitySerializer::Deserialize(std::filesystem::path file_path, Core::ISerializable &object) {
+        if (file_path.empty()) {
+            LOG(Core::LoggingType::Error, "Failed to deserialize YAML scene: file_path is empty.");
             return false;
         }
 
         try {
             // Parse the YAML data
-            YAML::Node scene = YAML::LoadFile(filepath.string());
+            YAML::Node scene = YAML::LoadFile(file_path.string());
 
-            YamlReader reader(scene, filepath);
+            YamlReader reader(scene, file_path);
             DeserializeEntities(reader, -1);
             return true;
         } catch (const std::exception &e) {
             LOG(Core::LoggingType::Error,
-                "Failed to deserialize YAML scene: " + filepath.string() + " with error: " + e.what());
+                "Failed to deserialize YAML scene: " + file_path.string() + " with error: " + e.what());
         } catch (...) {
-            LOG(Core::LoggingType::Error, "Failed to deserialize YAML scene: " + filepath.string());
+            LOG(Core::LoggingType::Error, "Failed to deserialize YAML scene: " + file_path.string());
         }
         return false;
     }

@@ -82,9 +82,18 @@ namespace AE::Editor {
 
     /// @brief Creates a new scene, registers and serializes it, then saves the project.
     void SceneWindow::AddScene() {
-        auto scene = std::make_shared<Core::Scene>(m_project_manager->m_project.m_directory / "scenes");
+        auto scene = std::make_shared<Core::Scene>(m_project_manager->m_project.GetDirectory() / "scenes");
+        if (g_app.GetSceneManager().IsSceneRegistered(scene->GetName())) {
+            // Scene is already registered, add a unique suffix to the file path.
+            auto original_name = scene->GetName();
+            int counter = 1;
+            while (g_app.GetSceneManager().IsSceneRegistered(scene->GetName())) {
+                scene->SetName(original_name + "(" + std::to_string(counter) + ")");
+                counter++;
+            }
+        }
         g_app.GetSceneManager().RegisterScene(scene);
-        g_app.GetSceneManager().SerializeScene(scene);
+        g_app.GetSceneManager().SerializeScene(scene, "yaml");
         m_project_manager->SaveProject();
     }
 
@@ -106,7 +115,7 @@ namespace AE::Editor {
                                   // 0 = Yes, 1 = No, 2 = Cancel
                                   if (response < 2) {
                                       if (response == 0) {
-                                          g_app.GetSceneManager().SerializeScene(scene);
+                                          g_app.GetSceneManager().SerializeScene(scene, "yaml");
                                       }
                                       g_app.GetSceneManager().UnloadScene();
                                       g_app.GetSceneManager().UnregisterScene(scene);

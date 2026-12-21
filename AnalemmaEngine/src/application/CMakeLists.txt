@@ -11,12 +11,4 @@ add_subdirectory(managers)
 target_link_libraries(AnalemmaEngine_Application PUBLIC
     AnalemmaEngine_Managers
     AnalemmaEngine_Components
-    AnalemmaEngine_Editor
 )
-
-# TODO: Separate imgui from components to get this working
-# if(GAME_RELEASE_BUILD)
-#     target_link_libraries(AnalemmaEngine_Application PUBLIC
-#         AnalemmaEngine_Editor
-#     )
-# endif()

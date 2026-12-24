@@ -9,21 +9,20 @@
  */
 
 #include <AnalemmaEngine/application/application.hpp>
-#include <AnalemmaEngine/application/events/interactive_events.hpp>
-#include <AnalemmaEngine/components/ui/interactive.hpp>
 #include <AnalemmaEngine/components/ui/text.hpp>
-#include <AnalemmaEngine/components/ui/ui_rect.hpp>
 #include <AnalemmaEngine/systems/ui/text_system.hpp>
 
 namespace AE::Systems {
     using namespace Core;
     using namespace Components;
-    using namespace Application::Events;
 
     TextSystem::TextSystem() {
         // TODO: replace this a proper asset management system for fonts and other resources?
-        m_font_path = std::filesystem::current_path().parent_path() / "assets" / "fonts" / "LT_Superior_Mono" /
-                      "LTSuperiorMono-Regular.ttf";
+        const auto uft8_font_path = (std::filesystem::current_path().parent_path() / "assets" / "fonts" /
+                                     "LT_Superior_Mono" / "LTSuperiorMono-Regular.ttf")
+                                        .u8string();
+
+        m_font_path = std::string(uft8_font_path.begin(), uft8_font_path.end());
     }
 
     TextSystem::~TextSystem() {

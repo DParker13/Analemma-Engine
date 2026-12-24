@@ -13,6 +13,7 @@
 namespace AE::Factories {
     class ISystemFactory {
     public:
+        virtual ~ISystemFactory() = default;
         virtual void RegisterSystems() = 0;
     };
 } // namespace AE::Factories

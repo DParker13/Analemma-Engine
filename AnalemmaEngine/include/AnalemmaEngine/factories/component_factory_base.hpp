@@ -42,5 +42,12 @@ namespace AE::Factories {
             m_ecs_manager->AddComponent<T>(entity, T(args...));
             m_ecs_manager->GetComponent<T>(entity).Deserialize(reader);
         }
+
+        template <typename T>
+        void ModifyComponent(EntityID entity, Core::ISerializationReader &reader) {
+            static_assert(std::is_base_of_v<Core::IComponent, T> && "T must inherit from IComponent");
+
+            m_ecs_manager->GetComponent<T>(entity).Deserialize(reader);
+        }
     };
 } // namespace AE::Factories

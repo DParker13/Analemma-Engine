@@ -91,7 +91,7 @@ namespace AE::Factories {
                 AddComponent<Shape>(entity, reader);
             }
             else if (component_name == "Name") {
-                AddComponent<Name>(entity, reader);
+                ModifyComponent<Name>(entity, reader);
             }
             else if (component_name == "Script") {
                 AddComponent<Script>(entity, reader);

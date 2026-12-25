@@ -9,7 +9,6 @@
  *
  */
 
-#include <cctype>
 #include <yaml-cpp/yaml.h>
 
 #include <AnalemmaEngine/application/application.hpp>
@@ -112,40 +111,4 @@ namespace AE::Editor::Managers {
     }
 
     bool ProjectManager::BuildModule() { return ModuleBuilder::BuildModule(m_project); }
-
-    /// @brief Generate a valid project file name based on the given project name.
-    /// @param name The name of the project.
-    /// @return A string representing the project file name with a ".yaml" extension.
-    std::string MakeProjectFileName(std::string_view name) {
-        std::string fileName;
-        fileName.reserve(name.size());
-
-        bool lastWasUnderscore = true; // Prevent leading underscore.
-        for (unsigned char ch : name) {
-            if (std::isalnum(ch)) {
-                fileName.push_back(static_cast<char>(std::tolower(ch)));
-                lastWasUnderscore = false;
-            }
-
-            else if (std::isspace(ch) || ch == '-' || ch == '_') {
-                if (lastWasUnderscore) {
-                    continue;
-                }
-
-                fileName.push_back('_');
-                lastWasUnderscore = true;
-            }
-        }
-
-        // Remove trailing underscore if input ended with separators.
-        if (!fileName.empty() && fileName.back() == '_') {
-            fileName.pop_back();
-        }
-
-        if (fileName.empty()) {
-            fileName = "project";
-        }
-
-        return fileName + ".yaml";
-    }
 } // namespace AE::Editor::Managers

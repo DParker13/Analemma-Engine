@@ -26,6 +26,8 @@ namespace AE::Serializers {
             return false;
         }
 
+        NormalizeFileExtension(file_path);
+
         try {
             YAML::Emitter out;
             out.SetIndent(2);
@@ -83,7 +85,7 @@ namespace AE::Serializers {
         out << YAML::Key << "Entities" << YAML::Value << YAML::BeginSeq;
 
         // Iterate over the root entities
-        if (parent_entity != -1 && m_parent_entity_map.find(parent_entity) != m_parent_entity_map.end()) {
+        if (m_parent_entity_map.find(parent_entity) != m_parent_entity_map.end()) {
             for (EntityID entity : m_parent_entity_map[parent_entity]) {
                 SerializeEntity(out, entity);
             }
@@ -120,6 +122,8 @@ namespace AE::Serializers {
             LOG(Core::LoggingType::Error, "Failed to deserialize YAML scene: file_path is empty.");
             return false;
         }
+
+        NormalizeFileExtension(file_path);
 
         try {
             // Parse the YAML data

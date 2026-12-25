@@ -1,6 +1,5 @@
-#include <AnalemmaEngine/application/editor_module.hpp>
+#include "../editor_gui.hpp"
 #include <AnalemmaEngine/application/game_module.hpp>
-#include <AnalemmaEngine/editor/editor_gui.hpp>
 
 /// @brief Creates an instance of the editor GUI.
 /// @return Pointer to the newly created editor GUI instance.

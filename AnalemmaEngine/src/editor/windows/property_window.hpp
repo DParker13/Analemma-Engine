@@ -49,7 +49,16 @@ namespace AE::Editor {
         /// @param entity The ID of the entity to select.
         void SetSelectedEntity(Core::EntityID entity) {
             m_properties.clear();
-            m_selected_entity = entity;
+            if (entity == -1) {
+                m_selected_entity.reset();
+            }
+            else {
+                m_selected_entity = entity;
+            }
         }
+
+        /// @brief Get the selected entity for the property window.
+        /// @return The ID of the currently selected entity, or -1 if none is selected.
+        Core::EntityID GetSelectedEntity() const { return m_selected_entity.value_or(-1); }
     };
 } // namespace AE::Editor

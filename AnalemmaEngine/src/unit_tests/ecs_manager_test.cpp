@@ -106,6 +106,24 @@ TEST_CASE("ECSManager: Component Management") {
         REQUIRE(ecs_manager.HasComponent<TestComponent>(entity_1));
     }
 
+    SECTION("Add registered component by ID or name") {
+        ComponentID component_id = ecs_manager.RegisterComponentID<TestComponent>();
+        ecs_manager.AddComponent(entity_1, component_id);
+        ecs_manager.AddComponent(entity_2, std::string(TestComponent::StaticGetName()));
+
+        REQUIRE(ecs_manager.HasComponent<TestComponent>(entity_1));
+        REQUIRE(ecs_manager.HasComponent<TestComponent>(entity_2));
+        ecs_manager.GetComponent<TestComponent>(entity_1).m_value = 42;
+        ecs_manager.AddComponent(entity_1, component_id);
+        REQUIRE(ecs_manager.GetComponent<TestComponent>(entity_1).m_value == 42);
+    }
+
+    SECTION("Adding an unregistered component by ID or name fails") {
+        REQUIRE_THROWS_AS(ecs_manager.AddComponent(entity_1, ComponentID{0}), ComponentNotRegisteredException);
+        REQUIRE_THROWS_AS(ecs_manager.AddComponent(entity_1, std::string("missing")), ComponentNotRegisteredException);
+        REQUIRE(ecs_manager.GetAllComponents(entity_1).empty());
+    }
+
     SECTION("Add same component twice is safe") {
         TestComponent comp;
         ecs_manager.AddComponent<TestComponent>(entity_1, comp);

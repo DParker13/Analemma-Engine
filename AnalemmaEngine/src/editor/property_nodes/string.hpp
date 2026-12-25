@@ -11,13 +11,14 @@
 #pragma once
 
 #include <imgui.h>
+#include <misc/cpp/imgui_stdlib.h>
 #include <string>
 
 namespace AE::Editor::PropertyNodes {
 
     struct String {
-        static bool RenderProperty(int &id, std::string_view label, std::string &value, bool disabled = false,
-                                   bool isMultiline = false) {
+        static bool RenderProperty(int &id, std::string_view label, std::string &value, std::string hint = "",
+                                   bool disabled = false, bool isMultiline = false) {
             ImGui::PushID(id++);
             ImGui::Text("%s", label.data());
             ImGui::SameLine();
@@ -26,11 +27,13 @@ namespace AE::Editor::PropertyNodes {
             bool changed = false;
             float width = ImGui::GetContentRegionAvail().x;
             if (isMultiline) {
-                changed = ImGui::InputTextMultiline("", value.data(), value.size(),
-                                                    ImVec2(width, ImGui::GetTextLineHeight() * 4));
+                changed = ImGui::InputTextMultiline("", &value, ImVec2(width, ImGui::GetTextLineHeight() * 4));
             }
             else {
-                changed = ImGui::InputText("", value.data(), value.size());
+                if (hint.empty())
+                    changed = ImGui::InputText("", &value);
+                else
+                    changed = ImGui::InputTextWithHint("", hint.c_str(), &value);
             }
             ImGui::EndDisabled();
             ImGui::PopID();

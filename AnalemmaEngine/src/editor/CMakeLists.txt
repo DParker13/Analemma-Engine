@@ -23,6 +23,7 @@ add_library(AnalemmaEngine_Editor MODULE
     control_bar.cpp
     control_bar.hpp
     editor_gui.cpp
+    editor_gui.hpp
     editor_utils.hpp
     menu.cpp
     menu.hpp
@@ -38,6 +39,17 @@ add_library(AnalemmaEngine_Editor MODULE
     managers/module_builder.hpp
 
     module/module_entry.cpp
+
+    property_nodes/bool.hpp
+    property_nodes/color.hpp
+    property_nodes/enum.hpp
+    property_nodes/float.hpp
+    property_nodes/int.hpp
+    property_nodes/scalar.hpp
+    property_nodes/string.hpp
+    property_nodes/texture_preview.hpp
+    property_nodes/vec2.hpp
+    property_nodes/vec3.hpp
 
     windows/scene_window.cpp
     windows/scene_window.hpp

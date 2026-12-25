@@ -1,4 +1,5 @@
 #include <AnalemmaEngine/serializers/binary/binary_serializer.hpp>
+#include <AnalemmaEngine/serializers/yaml/yaml_serializer.hpp>
 #include <catch2/catch_all.hpp>
 
 #include <filesystem>
@@ -33,7 +34,9 @@ namespace {
 
         ~TemporaryDirectory() {
             std::error_code error;
-            std::filesystem::remove(m_path / "new.bin", error);
+            std::filesystem::remove(m_path / "new.dat", error);
+            std::filesystem::remove(m_path / "target.dat", error);
+            std::filesystem::remove(m_path / "target.yaml", error);
             std::filesystem::remove(m_path, error);
         }
 
@@ -46,7 +49,7 @@ namespace {
 
 TEST_CASE("BinarySerializer: creates a missing file and preserves overwrite behavior") {
     TemporaryDirectory directory;
-    const auto path = directory.Path() / "new.bin";
+    const auto path = directory.Path() / "new.dat";
     AE::Serializers::BinarySerializer serializer;
     TestObject source;
     source.value = 42;
@@ -63,4 +66,29 @@ TEST_CASE("BinarySerializer: creates a missing file and preserves overwrite beha
     REQUIRE(serializer.Serialize(path, source));
     REQUIRE(serializer.Deserialize(path, restored));
     REQUIRE(restored.value == 7);
+}
+
+TEMPLATE_TEST_CASE("Serializers normalize file extensions", "[serializers]",
+                   AE::Serializers::BinarySerializer, AE::Serializers::YamlSerializer) {
+    TemporaryDirectory directory;
+    TestType serializer;
+    TestObject source;
+    source.value = 42;
+
+    auto expected = directory.Path() / "target";
+    expected.replace_extension(serializer.GetFileExtension());
+    std::filesystem::path requested;
+    SECTION("missing extension") { requested = directory.Path() / "target"; }
+    SECTION("different extension") { requested = directory.Path() / "target.other"; }
+    SECTION("matching extension") { requested = expected; }
+
+    REQUIRE(serializer.Serialize(requested, source));
+    REQUIRE(std::filesystem::is_regular_file(expected));
+    if (requested != expected) {
+        REQUIRE_FALSE(std::filesystem::exists(requested));
+    }
+
+    TestObject restored;
+    REQUIRE(serializer.Deserialize(requested, restored));
+    REQUIRE(restored.value == 42);
 }

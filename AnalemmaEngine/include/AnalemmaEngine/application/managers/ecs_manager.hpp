@@ -113,6 +113,9 @@ namespace AE::Application::Managers {
             NotifyComponentAdded(component_id, entity);
         }
 
+        void AddComponent(EntityID entity, ComponentID component_id);
+        void AddComponent(EntityID entity, std::string component_name);
+
         /**
          * @brief Removes a component of type T from an entity.
          * @tparam T Component type
@@ -125,6 +128,9 @@ namespace AE::Application::Managers {
             m_component_manager->RemoveComponent<T>(entity);
             NotifyComponentRemoved(entity);
         }
+
+        void RemoveComponent(EntityID entity, ComponentID component_id);
+        void RemoveComponent(EntityID entity, std::string component_name);
 
         void RemoveAllComponents(EntityID entity);
 

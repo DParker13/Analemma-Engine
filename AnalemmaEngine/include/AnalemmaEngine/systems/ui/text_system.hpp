@@ -44,7 +44,6 @@ namespace AE::Systems {
         ~TextSystem();
 
         // System interface
-        void OnStart() override;
         void OnRender() override;
 
     private:

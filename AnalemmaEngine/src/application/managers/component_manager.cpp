@@ -88,6 +88,30 @@ namespace AE::Application::Managers {
         }
     }
 
+    ComponentID ComponentManager::AddComponent(EntityID entity, ComponentID component_id) {
+        if (!IsComponentRegistered(component_id)) {
+            auto ex = ComponentNotRegisteredException();
+            LOG_CORE(LoggingType::Error, ex.what());
+            throw ex;
+        }
+
+        auto &sparse_set = m_component_id_to_data[component_id];
+        if (sparse_set->HasElement(entity)) {
+            LOG_CORE(LoggingType::Warning, "Component already added to entity!");
+            return component_id;
+        }
+        if (!sparse_set->InsertEmpty(entity)) {
+            auto ex = std::runtime_error("Failed to add component to entity " + std::to_string(entity));
+            LOG_CORE(LoggingType::Error, ex.what());
+            throw ex;
+        }
+        return component_id;
+    }
+
+    ComponentID ComponentManager::AddComponent(EntityID entity, std::string component_name) {
+        return AddComponent(entity, GetComponentID(component_name));
+    }
+
     /**
      * @brief Removes a component from an entity
      *

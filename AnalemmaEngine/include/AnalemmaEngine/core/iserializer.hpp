@@ -11,6 +11,7 @@
 #pragma once
 
 #include <filesystem>
+#include <string>
 
 #include <AnalemmaEngine/core/iserializable.hpp>
 
@@ -28,5 +29,11 @@ namespace AE::Core {
         virtual bool Deserialize(std::filesystem::path file_path, Core::ISerializable &object) = 0;
         virtual std::string GetFileExtension() const = 0;
         virtual bool FileExists(std::filesystem::path file_path) { return std::filesystem::exists(file_path); }
+
+    protected:
+        /// @brief Replaces or appends the serializer's extension to a nonempty file path.
+        void NormalizeFileExtension(std::filesystem::path &file_path) const {
+            file_path.replace_extension(GetFileExtension());
+        }
     };
 } // namespace AE::Core

@@ -15,9 +15,9 @@
 #include <imgui_internal.h>
 
 #include <AnalemmaEngine/application/application.hpp>
-#include <AnalemmaEngine/editor/editor_gui.hpp>
 
 #include "control_bar.hpp"
+#include "editor_gui.hpp"
 #include "editor_utils.hpp"
 #include "managers/build_manager.hpp"
 #include "managers/project_manager.hpp"

@@ -83,15 +83,15 @@ namespace AE::Editor::Managers {
             // Load scene into ECS via the registered YAML serializer.
             scene_manager.LoadScene(scene);
 
-            std::string file_name = std::to_string(i) + ".dat";
-            g_app.GetSerializationManager().Serialize("Serializer", scene_path / file_name, *scene);
-            g_app.GetSerializationManager().Serialize("EntitySerializer", scene_path / file_name, *scene, true);
+            const auto output_path = scene_path / std::to_string(i);
+            g_app.GetSerializationManager().Serialize("Serializer", output_path, "dat", *scene);
+            g_app.GetSerializationManager().Serialize("EntitySerializer", output_path, "dat", *scene, true);
 
             scene_manager.UnloadScene();
 
             i++;
 
-            LOG(Core::LoggingType::Info, "Generated: " + (scene_path / file_name).string());
+            LOG(Core::LoggingType::Info, "Generated: " + output_path.string());
         }
 
         // Restore the previously loaded scene.

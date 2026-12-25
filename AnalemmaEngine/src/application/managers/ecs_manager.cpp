@@ -25,9 +25,14 @@ namespace AE::Application::Managers {
         m_system_manager = std::make_unique<SystemManager>(m_component_manager, logging_manager);
     }
 
-    /// @brief Creates a new entity.
+    /// @brief Creates a new entity. Adds the default "Name" component to the entity.
     /// @return The unique identifier of the newly created entity.
-    EntityID ECSManager::CreateEntity() { return m_entity_manager->CreateEntity(); }
+    EntityID ECSManager::CreateEntity() {
+        EntityID entity = m_entity_manager->CreateEntity();
+        AddComponent(entity, GetComponentID("Name"));
+
+        return entity;
+    }
 
     /// @brief Destroys an entity and removes all its components.
     /// @param entity The ID of the entity to destroy.
@@ -48,6 +53,24 @@ namespace AE::Application::Managers {
     /// @return A vector of all active entity IDs.
     std::vector<EntityID> ECSManager::GetAllEntities() { return m_entity_manager->GetAllEntities(); }
 
+    /// @brief Adds a component to an entity using the component's ID.
+    /// @param entity The ID of the entity to which the component will be added.
+    /// @param component_id The ID of the component to add.
+    void ECSManager::AddComponent(EntityID entity, ComponentID component_id) {
+        m_component_manager->AddComponent(entity, component_id);
+        Signature signature = m_entity_manager->SetSignature(entity, component_id);
+        m_system_manager->EntitySignatureChanged(entity, signature);
+        NotifyComponentAdded(component_id, entity);
+    }
+
+    /// @brief Adds a component to an entity using the component's name.
+    /// @param entity The ID of the entity to which the component will be added.
+    /// @param component_name The name of the component to add.
+    void ECSManager::AddComponent(EntityID entity, std::string component_name) {
+        ComponentID component_id = GetComponentID(component_name);
+        AddComponent(entity, component_id);
+    }
+
     /// @brief Removes all components associated with a given entity.
     /// @param entity The ID of the entity from which all components are to be removed.
     void ECSManager::RemoveAllComponents(EntityID entity) {
@@ -61,6 +84,18 @@ namespace AE::Application::Managers {
                 NotifyComponentRemoved(entity);
             }
         }
+    }
+
+    void ECSManager::RemoveComponent(EntityID entity, ComponentID component_id) {
+        Signature signature = m_entity_manager->SetSignature(entity, component_id, false);
+        m_system_manager->EntitySignatureChanged(entity, signature);
+        m_component_manager->RemoveComponent(entity, component_id);
+        NotifyComponentRemoved(entity);
+    }
+
+    void ECSManager::RemoveComponent(EntityID entity, std::string component_name) {
+        ComponentID component_id = GetComponentID(component_name);
+        RemoveComponent(entity, component_id);
     }
 
     /// @brief Retrieves all components associated with a given entity.

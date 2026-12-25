@@ -52,14 +52,14 @@ namespace AE::Application {
             LOG_CORE(LoggingType::Warning, "Failed to load config file, using defaults.");
         }
 
+        InitSDL();
+        InitSDLTTF();
+        InitSDLMixer();
         SetupRendererAndWindow();
 
         // Initialize application parts and layers
         InitManagers();
         InitEditor();
-        InitSDL();
-        InitSDLTTF();
-        InitSDLMixer();
 
         // Register component listeners for OnComponentAdded and OnComponentRemoved events
         RegisterComponentListeners();
@@ -223,12 +223,10 @@ namespace AE::Application {
     void Application::InitEditor() {
         // The editor module should be in the same location as the executable. Try loading it dynamically.
         if (GetModuleManager().LoadLibrary(EDITOR_LIBRARY_ID, EDITOR_MODULE_PATH)) {
-            auto create =
-                reinterpret_cast<CreateEditorFn>(
-                    GetModuleManager().GetLibrarySymbol(EDITOR_LIBRARY_ID, "CreateEditorGUI"));
-            auto destroy =
-                reinterpret_cast<DestroyEditorFn>(
-                    GetModuleManager().GetLibrarySymbol(EDITOR_LIBRARY_ID, "DestroyEditorGUI"));
+            auto create = reinterpret_cast<CreateEditorFn>(
+                GetModuleManager().GetLibrarySymbol(EDITOR_LIBRARY_ID, "CreateEditorGUI"));
+            auto destroy = reinterpret_cast<DestroyEditorFn>(
+                GetModuleManager().GetLibrarySymbol(EDITOR_LIBRARY_ID, "DestroyEditorGUI"));
 
             if (create && destroy) {
                 m_editor_gui = std::unique_ptr<Editor::EditorGUIBase, EditorDeleter>(create(), EditorDeleter{destroy});

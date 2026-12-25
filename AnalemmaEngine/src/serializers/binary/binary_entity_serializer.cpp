@@ -18,10 +18,7 @@ namespace AE::Serializers {
             return false;
         }
 
-        if (file_path.extension() != ".dat") {
-            LOG(LoggingType::Error, "Failed to serialize binary scene: invalid file extension.");
-            return false;
-        }
+        NormalizeFileExtension(file_path);
 
         std::ofstream out(file_path, std::ios::binary);
         if (!out.is_open()) {
@@ -94,10 +91,7 @@ namespace AE::Serializers {
             return false;
         }
 
-        if (file_path.extension() != ".dat") {
-            LOG(LoggingType::Error, "Failed to deserialize binary scene: invalid file extension.");
-            return false;
-        }
+        NormalizeFileExtension(file_path);
 
         std::ifstream in(file_path, std::ios::binary);
         if (!in.is_open()) {

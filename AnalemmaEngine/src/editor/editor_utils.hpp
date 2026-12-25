@@ -70,7 +70,7 @@ namespace AE::Editor {
         colors[ImGuiCol_TabDimmed] = ImVec4(0.11f, 0.12f, 0.15f, 1.00f);
         colors[ImGuiCol_TabDimmedSelected] = ImVec4(0.14f, 0.18f, 0.23f, 1.00f);
         colors[ImGuiCol_DockingPreview] = ImVec4(0.30f, 0.74f, 0.72f, 0.45f);
-        colors[ImGuiCol_NavHighlight] = ImVec4(0.32f, 0.80f, 0.76f, 1.00f);
+        colors[ImGuiCol_NavWindowingHighlight] = ImVec4(0.32f, 0.80f, 0.76f, 1.00f);
         colors[ImGuiCol_PlotLines] = ImVec4(0.56f, 0.80f, 0.89f, 1.00f);
         colors[ImGuiCol_PlotHistogram] = ImVec4(0.35f, 0.83f, 0.78f, 1.00f);
         colors[ImGuiCol_TableHeaderBg] = ImVec4(0.14f, 0.17f, 0.21f, 1.00f);

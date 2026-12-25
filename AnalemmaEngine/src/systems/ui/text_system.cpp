@@ -16,14 +16,7 @@ namespace AE::Systems {
     using namespace Core;
     using namespace Components;
 
-    TextSystem::TextSystem() {
-        // TODO: replace this a proper asset management system for fonts and other resources?
-        const auto uft8_font_path = (std::filesystem::current_path().parent_path() / "assets" / "fonts" /
-                                     "LT_Superior_Mono" / "LTSuperiorMono-Regular.ttf")
-                                        .u8string();
-
-        m_font_path = std::string(uft8_font_path.begin(), uft8_font_path.end());
-    }
+    TextSystem::TextSystem() { SetupFont(); }
 
     TextSystem::~TextSystem() {
         if (m_font && TTF_WasInit()) {
@@ -33,8 +26,6 @@ namespace AE::Systems {
         m_font = nullptr;
     }
 
-    void TextSystem::OnStart() { SetupFont(); }
-
     /**
      * Updates all UI element textures
      */
@@ -42,6 +33,10 @@ namespace AE::Systems {
         for (auto &entity : m_entities) {
             auto &text = g_ecs.GetComponent<Text>(entity);
             auto &texture = g_ecs.GetComponent<Texture>(entity);
+
+            if (!m_font) {
+                return;
+            }
 
             // Initialize font
             if (!text.GetFont()) {
@@ -83,6 +78,12 @@ namespace AE::Systems {
     }
 
     void TextSystem::SetupFont() {
+        // TODO: replace this a proper asset management system for fonts and other resources?
+        const auto uft8_font_path = (std::filesystem::current_path().parent_path() / "assets" / "fonts" /
+                                     "LT_Superior_Mono" / "LTSuperiorMono-Regular.ttf")
+                                        .u8string();
+
+        m_font_path = std::string(uft8_font_path.begin(), uft8_font_path.end());
         m_font = TTF_OpenFont(m_font_path.data(), 10);
 
         if (!m_font) {

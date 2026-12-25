@@ -10,15 +10,17 @@
 #include <AnalemmaEngine/serializers/binary/binary_serializer.hpp>
 
 namespace AE::Serializers {
-    bool BinarySerializer::Serialize(std::filesystem::path filepath, Core::ISerializable &object, bool append) {
-        if (filepath.empty()) {
-            LOG(Core::LoggingType::Error, "Failed to serialize binary file: filepath is empty.");
+    bool BinarySerializer::Serialize(std::filesystem::path file_path, Core::ISerializable &object, bool append) {
+        if (file_path.empty()) {
+            LOG(Core::LoggingType::Error, "Failed to serialize binary file: file_path is empty.");
             return false;
         }
 
-        std::ofstream out(filepath, std::ios::binary);
+        NormalizeFileExtension(file_path);
+
+        std::ofstream out(file_path, std::ios::binary);
         if (!out.is_open()) {
-            LOG(Core::LoggingType::Error, "Failed to open binary file for write: " + filepath.string());
+            LOG(Core::LoggingType::Error, "Failed to open binary file for write: " + file_path.string());
             return false;
         }
 
@@ -34,30 +36,32 @@ namespace AE::Serializers {
             }
         } catch (const std::exception &e) {
             LOG(Core::LoggingType::Error,
-                "Failed to serialize binary file: " + filepath.string() + " with error: " + e.what());
+                "Failed to serialize binary file: " + file_path.string() + " with error: " + e.what());
             return false;
         } catch (...) {
-            LOG(Core::LoggingType::Error, "Failed to serialize binary file: " + filepath.string());
+            LOG(Core::LoggingType::Error, "Failed to serialize binary file: " + file_path.string());
             return false;
         }
 
         out.flush();
         if (!out.good()) {
-            LOG(Core::LoggingType::Error, "Failed to write binary file: " + filepath.string());
+            LOG(Core::LoggingType::Error, "Failed to write binary file: " + file_path.string());
             return false;
         }
         return true;
     }
 
-    bool BinarySerializer::Deserialize(std::filesystem::path filepath, Core::ISerializable &object) {
-        if (filepath.empty()) {
-            LOG(Core::LoggingType::Error, "Failed to deserialize binary file: filepath is empty.");
+    bool BinarySerializer::Deserialize(std::filesystem::path file_path, Core::ISerializable &object) {
+        if (file_path.empty()) {
+            LOG(Core::LoggingType::Error, "Failed to deserialize binary file: file_path is empty.");
             return false;
         }
 
-        std::ifstream in(filepath, std::ios::binary);
+        NormalizeFileExtension(file_path);
+
+        std::ifstream in(file_path, std::ios::binary);
         if (!in.is_open()) {
-            LOG(Core::LoggingType::Error, "Failed to open binary file for read: " + filepath.string());
+            LOG(Core::LoggingType::Error, "Failed to open binary file for read: " + file_path.string());
             return false;
         }
 
@@ -65,14 +69,14 @@ namespace AE::Serializers {
             char magic[4]{};
             in.read(magic, sizeof(magic));
             if (!in || !std::equal(std::begin(magic), std::end(magic), FormatBinary::MAGIC)) {
-                LOG(Core::LoggingType::Error, "Invalid binary file: " + filepath.string());
+                LOG(Core::LoggingType::Error, "Invalid binary file: " + file_path.string());
                 return false;
             }
 
             const uint32_t version = ReadT<uint32_t>(in);
             if (!in || version != FormatBinary::VERSION) {
                 LOG(Core::LoggingType::Error,
-                    "Unsupported binary version " + std::to_string(version) + ": " + filepath.string());
+                    "Unsupported binary version " + std::to_string(version) + ": " + file_path.string());
                 return false;
             }
 
@@ -88,14 +92,14 @@ namespace AE::Serializers {
                 }
             }
 
-            BinaryReader reader(std::move(fields), filepath);
+            BinaryReader reader(std::move(fields), file_path);
             object.Deserialize(reader);
             return true;
         } catch (const std::exception &e) {
             LOG(Core::LoggingType::Error,
-                "Failed to deserialize binary file: " + filepath.string() + " with error: " + e.what());
+                "Failed to deserialize binary file: " + file_path.string() + " with error: " + e.what());
         } catch (...) {
-            LOG(Core::LoggingType::Error, "Failed to deserialize binary file: " + filepath.string());
+            LOG(Core::LoggingType::Error, "Failed to deserialize binary file: " + file_path.string());
         }
         return false;
     }

@@ -198,6 +198,9 @@ namespace AE::Application::Managers {
             return m_component_name_to_type[component_name];
         }
 
+        ComponentID AddComponent(EntityID entity, ComponentID component_id);
+        ComponentID AddComponent(EntityID entity, std::string component_name);
+
         /**
          * @brief Removes a component of type T from a given entity.
          *

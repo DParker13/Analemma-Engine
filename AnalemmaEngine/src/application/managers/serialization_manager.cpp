@@ -1,6 +1,8 @@
 #include <AnalemmaEngine/application/application.hpp>
 #include <AnalemmaEngine/application/managers/serialization_manager.hpp>
 
+#include <utility>
+
 // BINARY
 #include <AnalemmaEngine/serializers/binary/binary_entity_serializer.hpp> // Entity
 #include <AnalemmaEngine/serializers/binary/binary_serializer.hpp>        // Basic
@@ -10,6 +12,15 @@
 
 namespace AE::Application::Managers {
     using namespace Serializers;
+
+    namespace {
+        std::string NormalizeExtension(std::string extension) {
+            if (!extension.empty() && extension.front() != '.') {
+                extension.insert(0, 1, '.');
+            }
+            return extension;
+        }
+    } // namespace
 
     /// @brief Construct a new Serialization Manager and register default serializers
     SerializationManager::SerializationManager() {
@@ -24,9 +35,9 @@ namespace AE::Application::Managers {
 
     /// @brief Register a serializer for a specific file extension
     /// @param name The name of the serializer
-    /// @param serializer The serializer instance to register
+    /// @param serializer The serializer instance to register; its extension may omit the leading dot.
     void SerializationManager::RegisterSerializer(std::string name, std::shared_ptr<Core::ISerializer> serializer) {
-        std::string file_extension = serializer->GetFileExtension();
+        std::string file_extension = NormalizeExtension(serializer->GetFileExtension());
 
         if (m_serializers.find(name) != m_serializers.end()) {
             if (m_serializers[name].find(file_extension) != m_serializers[name].end()) {
@@ -45,8 +56,9 @@ namespace AE::Application::Managers {
 
     /// @brief Unregister a serializer for a specific file extension
     /// @param name The name of the serializer
-    /// @param file_extension The file extension associated with the serializer
+    /// @param file_extension The file extension associated with the serializer, with or without a leading dot.
     void SerializationManager::UnRegisterSerializer(std::string name, std::string file_extension) {
+        file_extension = NormalizeExtension(std::move(file_extension));
         if (m_serializers.find(name) != m_serializers.end()) {
             if (m_serializers[name].find(file_extension) != m_serializers[name].end()) {
                 m_serializers[name].erase(file_extension);
@@ -64,10 +76,11 @@ namespace AE::Application::Managers {
 
     /// @brief Get a serializer for a specific file extension
     /// @param name The name of the serializer
-    /// @param file_extension The file extension associated with the serializer
+    /// @param file_extension The file extension associated with the serializer, with or without a leading dot.
     /// @return The serializer instance if found, nullptr otherwise
     std::shared_ptr<Core::ISerializer> SerializationManager::GetSerializer(std::string name,
                                                                            std::string file_extension) const {
+        file_extension = NormalizeExtension(std::move(file_extension));
         const auto serializers = m_serializers.find(name);
         if (serializers != m_serializers.end()) {
             const auto serializer = serializers->second.find(file_extension);
@@ -94,7 +107,7 @@ namespace AE::Application::Managers {
     /// @brief Serialize an object to a file using a specific serializer and file extension
     /// @param name The name of the serializer
     /// @param file_path The path to the file to serialize to (with or without the file extension)
-    /// @param file_extension The file extension associated with the serializer
+    /// @param file_extension The file extension associated with the serializer, with or without a leading dot.
     /// @param object The object to serialize
     /// @param append Whether to append to the file if it exists
     /// @return True if serialization was successful, false otherwise
@@ -124,7 +137,7 @@ namespace AE::Application::Managers {
     /// @brief Deserialize an object from a file using a specific serializer and file extension
     /// @param name The name of the serializer
     /// @param file_path The path to the file to deserialize from (file extension not needed)
-    /// @param file_extension The file extension associated with the serializer
+    /// @param file_extension The file extension associated with the serializer, with or without a leading dot.
     /// @param object The object to deserialize into
     /// @return True if deserialization was successful, false otherwise
     bool SerializationManager::Deserialize(std::string name, std::filesystem::path file_path,

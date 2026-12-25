@@ -46,20 +46,38 @@ namespace AE::Editor {
 
         for (auto &[name, scene] : g_app.GetSceneManager().m_scenes) {
             ImGui::PushID(name.c_str());
-            std::string scene_name = name;
-            if (scene == g_app.GetSceneManager().GetCurrentScene()) {
-                scene_name += " (Loaded)";
-            }
+            bool scene_loaded = (scene == g_app.GetSceneManager().GetCurrentScene());
+            std::string scene_name = scene_loaded ? name + " (Loaded)" : name;
 
             ImGui::BeginGroup();
             if (ImGui::CollapsingHeader(scene_name.c_str(), ImGuiTreeNodeFlags_Framed)) {
                 ImGui::Spacing();
-                if (ImGui::Button("Load##")) {
-                    g_app.GetSceneManager().LoadScene(scene);
+
+                if (!scene_loaded) {
+                    if (ImGui::Button("Load##")) {
+                        g_app.GetSceneManager().LoadScene(scene);
+                    }
                 }
+                else {
+                    if (ImGui::Button("Unload##")) {
+                        g_app.GetSceneManager().UnloadScene();
+                    }
+
+                    ImGui::SameLine();
+
+                    ImGui::BeginDisabled(
+                        !g_app.GetAppStateManager().IsState(Application::Managers::ApplicationState::Stopped));
+                    if (ImGui::Button("Save##")) {
+                        g_app.GetSceneManager().SerializeScene(scene, "yaml");
+                    }
+                    ImGui::EndDisabled();
+                }
+
                 ImGui::SameLine();
+
+                // Delete button
                 if (ImGui::Button("Delete##")) {
-                    if (scene == g_app.GetSceneManager().GetCurrentScene()) {
+                    if (scene_loaded) {
                         g_app.GetSceneManager().UnloadScene();
                     }
                     m_delete_scene.push_back(scene);

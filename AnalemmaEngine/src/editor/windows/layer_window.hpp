@@ -9,11 +9,10 @@
  */
 #pragma once
 
-#include <AnalemmaEngine/application/application.hpp>
-#include <AnalemmaEngine/editor/property_nodes/texture_preview.hpp>
-#include <imgui.h>
-
 #include "property_window.hpp"
+
+#include "../property_nodes/texture_preview.hpp"
+#include <AnalemmaEngine/application/application.hpp>
 
 namespace AE::Editor {
     /**

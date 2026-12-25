@@ -16,23 +16,44 @@ namespace AE::Editor {
 
     void EntityWindow::RenderWindow() {
         if (ImGui::Begin(m_name.c_str(), &m_open)) {
-            int id = 0;
             for (auto &system : g_ecs.GetAllSystems()) {
-                ImGui::BeginGroup();
-                if (ImGui::CollapsingHeader(system->GetName().data(), ImGuiTreeNodeFlags_Framed)) {
-                    for (auto &entity : system->m_entities) {
-                        std::string entity_label = "Entity " + std::to_string(entity);
-                        ImGui::PushID(id); // Ensure unique ID for each entity menu item
-
-                        if (ImGui::MenuItem(entity_label.c_str())) {
-                            EntitySelected(entity);
+                if (system->m_entities.empty()) {
+                    ImGui::TreeNodeEx(system->GetName().data(),
+                                      ImGuiTreeNodeFlags_CollapsingHeader | ImGuiTreeNodeFlags_Leaf);
+                }
+                else {
+                    ImGui::BeginGroup();
+                    if (ImGui::CollapsingHeader(system->GetName().data(), ImGuiTreeNodeFlags_Framed)) {
+                        ImGui::PushID(system);
+                        for (auto &entity : system->m_entities) {
+                            std::string entity_label = "Entity " + std::to_string(entity);
+                            if (ImGui::MenuItem(entity_label.c_str())) {
+                                EntitySelected(entity);
+                            }
                         }
-
                         ImGui::PopID();
-                        id++;
+                    }
+                    ImGui::EndGroup();
+                }
+            }
+
+            ImGui::Separator();
+
+            if (ImGui::Button("Create Entity")) {
+                EntityID entity = g_ecs.CreateEntity();
+                EntitySelected(entity);
+            }
+
+            ImGui::SameLine();
+
+            if (ImGui::Button("Delete Entity")) {
+                if (m_property_window) {
+                    EntityID entity = m_property_window->GetSelectedEntity();
+                    if (entity != -1) {
+                        g_ecs.DestroyEntity(entity);
+                        m_property_window->SetSelectedEntity(-1);
                     }
                 }
-                ImGui::EndGroup();
             }
         }
         ImGui::End();

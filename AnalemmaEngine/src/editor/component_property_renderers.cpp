@@ -1,15 +1,17 @@
 #include "component_property_renderers.hpp"
 
 #include <AnalemmaEngine/components/all_components.hpp>
-#include <AnalemmaEngine/editor/property_nodes/bool.hpp>
-#include <AnalemmaEngine/editor/property_nodes/color.hpp>
-#include <AnalemmaEngine/editor/property_nodes/enum.hpp>
-#include <AnalemmaEngine/editor/property_nodes/float.hpp>
-#include <AnalemmaEngine/editor/property_nodes/int.hpp>
-#include <AnalemmaEngine/editor/property_nodes/scalar.hpp>
-#include <AnalemmaEngine/editor/property_nodes/string.hpp>
-#include <AnalemmaEngine/editor/property_nodes/texture_preview.hpp>
-#include <AnalemmaEngine/editor/property_nodes/vec2.hpp>
+
+#include "property_nodes/bool.hpp"
+#include "property_nodes/color.hpp"
+#include "property_nodes/enum.hpp"
+#include "property_nodes/float.hpp"
+#include "property_nodes/int.hpp"
+#include "property_nodes/scalar.hpp"
+#include "property_nodes/string.hpp"
+#include "property_nodes/texture_preview.hpp"
+#include "property_nodes/vec2.hpp"
+#include "property_nodes/vec3.hpp"
 
 #include <limits>
 
@@ -37,8 +39,10 @@ namespace AE::Editor {
             return changed;
         }
 
-        void RenderName(Name &c, int &id) { String::RenderProperty(id, "Name", c.m_name, true); }
-        void RenderScript(Script &c, int &id) { String::RenderProperty(id, "ScriptBase", c.m_script_name, true); }
+        void RenderName(Name &c, int &id) { String::RenderProperty(id, "Name", c.m_name, "Default Name"); }
+        void RenderScript(Script &c, int &id) {
+            String::RenderProperty(id, "ScriptBase", c.m_script_name, "Script Name");
+        }
         void RenderController(Controller &c, int &id) { Bool::RenderProperty(id, "Controllable", c.controllable); }
         void RenderInteractive(Interactive &, int &) {}
 

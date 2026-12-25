@@ -22,6 +22,8 @@ namespace AE::Serializers {
             return false;
         }
 
+        NormalizeFileExtension(file_path);
+
         try {
             YAML::Emitter out;
             out.SetIndent(2);
@@ -52,6 +54,8 @@ namespace AE::Serializers {
             LOG(Core::LoggingType::Error, "Failed to deserialize YAML object: file_path is empty.");
             return false;
         }
+
+        NormalizeFileExtension(file_path);
 
         try {
             // Parse the YAML data

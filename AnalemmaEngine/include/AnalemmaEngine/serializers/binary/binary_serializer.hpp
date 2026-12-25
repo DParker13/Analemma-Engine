@@ -14,6 +14,6 @@ namespace AE::Serializers {
     public:
         bool Serialize(std::filesystem::path file_path, Core::ISerializable &object, bool append = false) override;
         bool Deserialize(std::filesystem::path file_path, Core::ISerializable &object) override;
-        std::string GetFileExtension() const override { return ".dat"; }
+        std::string GetFileExtension() const override { return "dat"; }
     };
 } // namespace AE::Serializers

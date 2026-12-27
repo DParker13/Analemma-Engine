@@ -29,7 +29,13 @@ namespace AE::Application::Managers {
     /// @return The unique identifier of the newly created entity.
     EntityID ECSManager::CreateEntity() {
         EntityID entity = m_entity_manager->CreateEntity();
-        AddComponent(entity, GetComponentID("Name"));
+        if (entity == MAX_ENTITIES) {
+            return entity;
+        }
+
+        if (IsComponentRegistered("Name")) {
+            AddComponent(entity, GetComponentID("Name"));
+        }
 
         return entity;
     }

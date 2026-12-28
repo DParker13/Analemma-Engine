@@ -160,7 +160,7 @@ namespace AE::Editor {
         }
 
         void RenderAudioSource(AudioSource &c, int &id) {
-            std::string path = c.m_path;
+            std::string path = c.m_path.string();
             String::RenderProperty(id, "Path", path);
             c.m_path = path;
             Float::RenderProperty(id, "Volume", c.m_volume, 0.0f, 1.0f);

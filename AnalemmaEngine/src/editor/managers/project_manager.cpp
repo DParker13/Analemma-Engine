@@ -38,13 +38,14 @@ namespace AE::Editor::Managers {
     }
 
     /// @brief Set up the standard project directory structure under the main project path. This includes creating an
-    /// "scripts" and "assets" directories, with asset subdirectories for fonts, music, and sprites.
+    /// "scripts", "systems", and "assets" directories, with asset subdirectories for fonts, music, and sprites.
     void ProjectManager::SetupProjectDirectories() {
         LOG(LoggingType::Debug, "Setting up project directories under: " + m_project.GetDirectory().string());
         std::filesystem::create_directories(GetProjectAssets() / "fonts");
         std::filesystem::create_directories(GetProjectAssets() / "music");
         std::filesystem::create_directories(GetProjectAssets() / "sprites");
         std::filesystem::create_directories(GetProjectScripts());
+        std::filesystem::create_directories(GetProjectSystems());
     }
 
     /// @brief Load the current project using its stored file path.
@@ -69,9 +70,10 @@ namespace AE::Editor::Managers {
                 if (!BuildModule()) {
                     LOG(LoggingType::Error, "Game module build failed for project: " + m_project.GetName());
                 }
-                else if (!GetProjectScripts().empty()) {
+                else {
                     std::filesystem::path module_path = GetProjectDirectory() / "bin/game_module";
-                    if (!module_manager.LoadGameModule(module_path)) {
+                    if (!Application::Managers::ModuleManager::ResolveLibraryPath(module_path).empty() &&
+                        !module_manager.LoadGameModule(module_path)) {
                         LOG(LoggingType::Error, "Failed to load game module for project: " + m_project.GetName());
                     }
                 }

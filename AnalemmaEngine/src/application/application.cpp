@@ -10,9 +10,16 @@
  */
 
 #include <iostream>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+
+#include <SDL3/SDL_filesystem.h>
+#include <SDL3_mixer/SDL_mixer.h>
 
 #include <AnalemmaEngine/application/application.hpp>
 #include <AnalemmaEngine/editor/noop_editor_gui.hpp>
+#include <AnalemmaEngine/systems/all_systems.hpp>
 
 #ifdef _WIN32
     #define EDITOR_MODULE_PATH "ae_editor.dll"
@@ -32,9 +39,8 @@ namespace AE::Application {
     using namespace Listeners;
     using namespace Factories;
 
-    Application::Application(std::unique_ptr<ComponentFactoryBase> component_factory,
-                             std::unique_ptr<ISystemFactory> system_factory)
-        : m_component_factory(std::move(component_factory)), m_system_factory(std::move(system_factory)) {
+    Application::Application(std::unique_ptr<ComponentFactoryBase> component_factory)
+        : m_component_factory(std::move(component_factory)) {
 
         // Setup singleton instance
         s_instance = this;
@@ -64,11 +70,11 @@ namespace AE::Application {
         // Register component listeners for OnComponentAdded and OnComponentRemoved events
         RegisterComponentListeners();
 
-        m_scene_manager->RegisterAllScenesInDirectory("./scenes");
-
         if (!std::filesystem::exists(EDITOR_MODULE_PATH)) {
             // The game module should be in the same location as the executable.
             if (GetModuleManager().LoadGameModule("./game_module")) {
+                m_scene_manager->RegisterAllScenesInDirectory("./scenes");
+
                 if (!m_scene_manager->m_scenes.empty()) {
                     auto first_scene = m_scene_manager->m_scenes.begin()->second;
                     m_scene_manager->LoadScene(first_scene);
@@ -103,7 +109,6 @@ namespace AE::Application {
         m_component_factory.reset();
         m_ecs_manager.reset();
         m_event_manager.reset();
-        m_audio_manager.reset();
         m_transform_manager.reset();
         m_camera_manager.reset();
         m_render_manager.reset();
@@ -117,8 +122,6 @@ namespace AE::Application {
         }
         m_module_manager.reset();
         m_serialization_manager.reset();
-        m_system_factory.reset();
-
         CleanUpSDL();
         s_instance = nullptr;
     }
@@ -156,10 +159,10 @@ namespace AE::Application {
         // Module manager must exist before systems register (ScriptSystem hooks into module unload)
         m_module_manager = std::make_unique<ModuleManager>();
 
-        // Setup component and system factories
+        // Register components before systems resolve their signatures.
         m_component_factory->SetECSManager(m_ecs_manager);
         m_component_factory->RegisterComponents();
-        m_system_factory->RegisterSystems();
+        RegisterSystems();
 
         m_input_event_manager = std::make_unique<InputEventManager>();
         m_scene_manager = std::make_unique<SceneManager>();
@@ -168,6 +171,16 @@ namespace AE::Application {
         m_render_manager = std::make_unique<RenderManager>();
         m_transform_manager = std::make_unique<TransformManager>();
         m_event_manager = std::make_unique<EventManager>();
+    }
+
+    void Application::RegisterSystems() {
+        m_ecs_manager->RegisterSystem<Systems::AudioSystem>();
+        m_ecs_manager->RegisterSystem<Systems::PhysicsSystem>();
+        m_ecs_manager->RegisterSystem<Systems::CollisionSystem>();
+        m_ecs_manager->RegisterSystem<Systems::ShapeSystem>();
+        m_ecs_manager->RegisterSystem<Systems::TextSystem>();
+        m_ecs_manager->RegisterSystem<Systems::InteractSystem>();
+        m_ecs_manager->RegisterSystem<Systems::ScriptSystem>();
     }
 
     void Application::InitSDL() {
@@ -251,6 +264,15 @@ namespace AE::Application {
         }
 
         return *s_instance;
+    }
+
+    std::filesystem::path Application::GetApplicationDirectory() const {
+        const char *path = SDL_GetBasePath();
+        if (!path) {
+            throw std::runtime_error(std::string("Failed to determine application directory: ") + SDL_GetError());
+        }
+        const std::string_view utf8_path(path);
+        return std::filesystem::path(std::u8string(utf8_path.begin(), utf8_path.end()));
     }
 
     Core::Config &Application::GetConfig() { return AE::Core::g_config; }
@@ -453,12 +475,17 @@ namespace AE::Application {
         // State renderState = m_currentState * alpha + m_previousState * (1.0 - alpha);
     }
 
-    void Application::OnStart() { GetECSManager().IterateSystems(GameLoopState::OnStart); }
+    void Application::OnStart() {
+        GetECSManager().IterateSystems(GameLoopState::OnStart);
+        m_editor_gui->OnStart();
+    }
 
     void Application::OnPreEvent() {
         if (GetStateManager().IsState(ApplicationState::Playing)) {
             GetECSManager().IterateSystems(GameLoopState::OnPreEvent);
         }
+
+        m_editor_gui->OnPreEvent();
     }
 
     void Application::OnEvent(SDL_Event &event) {
@@ -507,5 +534,7 @@ namespace AE::Application {
 
         // Dispatch all queued events at the end of the frame
         GetEventManager().DispatchAll();
+
+        m_editor_gui->OnPostRender();
     }
 } // namespace AE::Application

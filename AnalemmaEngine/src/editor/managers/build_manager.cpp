@@ -32,20 +32,33 @@ namespace AE::Editor::Managers {
         if (!GenerateSceneBinaries()) {
             m_build_in_progress = false;
             return;
-        }
+        };
 
-        const std::filesystem::path engine_build_exe =
-            GetBuildDir().parent_path().parent_path() / "build" / "AnalemmaEngine" / "src" / "AnalemmaEngine";
-        if (std::filesystem::exists(engine_build_exe) && std::filesystem::is_regular_file(engine_build_exe)) {
+        // Copy the engine executable to the build directory for the project.
+        auto engine_file = g_app.GetApplicationDirectory() / "AnalemmaEngine";
+        if (std::filesystem::exists(engine_file)) {
             std::filesystem::path project_executable = m_project_manager->m_project.GetFileName();
-            project_executable.replace_extension(engine_build_exe.extension());
+            project_executable.replace_extension(engine_file.extension());
 
-            std::filesystem::copy_file(engine_build_exe, GetBuildDir() / project_executable,
+            std::filesystem::copy_file(engine_file, GetBuildDir() / project_executable,
                                        std::filesystem::copy_options::overwrite_existing);
             LOG(Core::LoggingType::Info, "Executable copied to: " + (GetBuildDir() / project_executable).string());
         }
         else {
-            LOG(Core::LoggingType::Warning, "Executable not found, skipping copy: " + engine_build_exe.string());
+            LOG(Core::LoggingType::Warning, "Executable not found, skipping copy: " + engine_file.string());
+        }
+
+        // Copy assets
+        std::filesystem::path assets_source = m_project_manager->GetProjectAssets();
+        std::filesystem::path assets_destination = GetBuildDir() / "assets";
+        if (std::filesystem::exists(assets_source)) {
+            std::filesystem::copy(assets_source, assets_destination,
+                                  std::filesystem::copy_options::recursive |
+                                      std::filesystem::copy_options::overwrite_existing);
+            LOG(Core::LoggingType::Info, "Assets copied to: " + assets_destination.string());
+        }
+        else {
+            LOG(Core::LoggingType::Warning, "Assets not found, skipping copy: " + assets_source.string());
         }
 
         m_build_in_progress = false;

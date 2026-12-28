@@ -2,7 +2,6 @@
 
 #include <AnalemmaEngine/application/application.hpp>
 #include <AnalemmaEngine/factories/component_factory.hpp>
-#include <AnalemmaEngine/factories/system_factory.hpp>
 
 /**
  * The main function of the program.
@@ -13,8 +12,7 @@
  * @return an integer indicating the exit status of the program
  */
 int main(int argc, char *argv[]) {
-    AE::Application::Application app = AE::Application::Application(
-        std::make_unique<AE::Factories::ComponentFactory>(), std::make_unique<AE::Factories::SystemFactory>());
+    AE::Application::Application app(std::make_unique<AE::Factories::ComponentFactory>());
     app.Start();
 
     return 0;

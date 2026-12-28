@@ -1,7 +1,7 @@
 /**
  * @file source_tree_window.cpp
  * @author Daniel Parker (DParker13)
- * @brief Implementation of the window for viewing discovered script sources.
+ * @brief Implementation of the window for viewing discovered module sources.
  * @version 0.1
  * @date 2026-12-02
  *
@@ -9,6 +9,7 @@
  */
 
 #include "source_tree_window.hpp"
+#include "../managers/module_builder.hpp"
 #include "../managers/project_manager.hpp"
 
 #include <AnalemmaEngine/utilities/tree/tree.hpp>
@@ -111,26 +112,21 @@ namespace AE::Editor {
     void SourceTreeWindow::RenderWindow() {
         if (ImGui::Begin(m_name.c_str(), &m_open)) {
             auto &project = m_project_manager.m_project;
-            const auto scripts_directory = m_project_manager.GetProjectScripts();
-
-            if (!std::filesystem::exists(scripts_directory)) {
-                ImGui::TextUnformatted("No script sources found. Open or create a project to add scripts.");
-            }
-            else if (!std::filesystem::is_directory(scripts_directory)) {
-                ImGui::TextUnformatted("Script sources path is not a directory.");
-            }
-            else {
+            try {
+                const auto sources = Managers::ModuleBuilder::DiscoverSources(project.GetDirectory());
                 const auto project_directory = std::filesystem::absolute(project.GetDirectory()).lexically_normal();
                 const auto root_name = project_directory.filename().string();
                 SourceTree tree(SourceEntry{root_name.empty() ? "Project" : root_name, project_directory, false});
-                for (const auto &file : std::filesystem::directory_iterator(scripts_directory)) {
+                for (const auto &file : sources) {
                     InsertSource(tree, project_directory, file);
                 }
 
-                if (std::filesystem::is_empty(scripts_directory)) {
-                    ImGui::TextUnformatted("No script sources found. Add files to scripts/ and build the module.");
+                if (sources.empty()) {
+                    ImGui::TextUnformatted("No module sources found. Add files to scripts/ or systems/.");
                 }
                 RenderNode(tree.GetRoot());
+            } catch (const std::filesystem::filesystem_error &error) {
+                ImGui::TextWrapped("Failed to discover module sources: %s", error.what());
             }
         }
         ImGui::End();

@@ -53,7 +53,7 @@ namespace AE::Editor {
         void OnApplicationReady() override;
         void OnLog(Core::LoggingType level, std::string_view message) override;
 
-        virtual void OnStart() override {};
+        virtual void OnStart() override;
         virtual void OnPreEvent() override {};
         virtual void OnEvent(SDL_Event &event) override;
         virtual void OnWindowResize(SDL_Event &event) override;

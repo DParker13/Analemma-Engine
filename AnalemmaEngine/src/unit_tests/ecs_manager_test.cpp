@@ -16,8 +16,95 @@
 #include "test_system.hpp"
 #include <AnalemmaEngine/application/managers/ecs_manager.hpp>
 
+#include <stdexcept>
+
 using namespace AE::Core;
 using namespace AE::Application::Managers;
+
+namespace {
+    struct RemovalTrackingSystem : GameSystemBase<TestComponent> {
+        DEFINE_NAME("RemovalTrackingSystem");
+
+        explicit RemovalTrackingSystem(ECSManager &manager) : m_manager(manager) {}
+
+        void OnEntityRemoved(EntityID entity) override {
+            ++m_removed;
+            m_component_available = m_manager.TryGetComponent<TestComponent>(entity) != nullptr;
+        }
+
+        ECSManager &m_manager;
+        int m_removed = 0;
+        bool m_component_available = false;
+    };
+
+    struct EmptySignatureSystem : GameSystemBase<> {
+        DEFINE_NAME("EmptySignatureSystem");
+        int m_removed = 0;
+        void OnEntityRemoved(EntityID) override { ++m_removed; }
+    };
+
+    struct ExistingEntitySystem : GameSystemBase<TestComponent> {
+        DEFINE_NAME("ExistingEntitySystem");
+        int added = 0;
+        void OnEntityAdded(EntityID) override { ++added; }
+    };
+
+    struct ThrowingEntitySystem : GameSystemBase<TestComponent> {
+        DEFINE_NAME("ThrowingEntitySystem");
+        explicit ThrowingEntitySystem(bool &destroyed) : m_destroyed(destroyed) {}
+        ~ThrowingEntitySystem() override { m_destroyed = true; }
+        void OnEntityAdded(EntityID) override { throw std::runtime_error("entity callback failed"); }
+        bool &m_destroyed;
+    };
+} // namespace
+
+TEST_CASE("ECSManager: Registering systems matches existing entities once") {
+    auto logging_manager = std::make_shared<LoggingManager>();
+    ECSManager ecs_manager(logging_manager);
+    ecs_manager.RegisterComponentID<TestComponent>();
+    const auto matching = ecs_manager.CreateEntity();
+    const auto other = ecs_manager.CreateEntity();
+    ecs_manager.AddComponent<TestComponent>(matching);
+
+    auto &system = ecs_manager.RegisterSystem<ExistingEntitySystem>();
+    REQUIRE(system.m_entities.contains(matching));
+    REQUIRE_FALSE(system.m_entities.contains(other));
+    REQUIRE(system.added == 1);
+    REQUIRE(&ecs_manager.RegisterSystem<ExistingEntitySystem>() == &system);
+    REQUIRE(system.added == 1);
+}
+
+TEST_CASE("ECSManager: Failed entity matching unregisters the system") {
+    auto logging_manager = std::make_shared<LoggingManager>();
+    ECSManager ecs_manager(logging_manager);
+    ecs_manager.RegisterComponentID<TestComponent>();
+    const auto entity = ecs_manager.CreateEntity();
+    ecs_manager.AddComponent<TestComponent>(entity);
+    bool destroyed = false;
+
+    REQUIRE_THROWS_AS(ecs_manager.RegisterSystem<ThrowingEntitySystem>(destroyed), std::runtime_error);
+    REQUIRE(destroyed);
+    REQUIRE_FALSE(ecs_manager.IsSystemRegistered<ThrowingEntitySystem>());
+}
+
+TEST_CASE("ECSManager: Destroying an entity releases components and notifies systems") {
+    auto logging_manager = std::make_shared<LoggingManager>();
+    ECSManager ecs_manager(logging_manager);
+    ecs_manager.RegisterComponentID<TestComponent>();
+    auto &system = ecs_manager.RegisterSystem<RemovalTrackingSystem>(ecs_manager);
+    auto &empty_system = ecs_manager.RegisterSystem<EmptySignatureSystem>();
+    EntityID entity = ecs_manager.CreateEntity();
+    ecs_manager.AddComponent<TestComponent>(entity);
+
+    ecs_manager.DestroyEntity(entity);
+
+    REQUIRE(system.m_removed == 1);
+    REQUIRE(system.m_component_available);
+    REQUIRE_FALSE(system.m_entities.contains(entity));
+    REQUIRE(empty_system.m_removed == 1);
+    REQUIRE_FALSE(empty_system.m_entities.contains(entity));
+    REQUIRE(ecs_manager.TryGetComponent<TestComponent>(entity) == nullptr);
+}
 
 TEST_CASE("ECSManager: Entity Creation and Destruction") {
     std::shared_ptr<LoggingManager> logging_manager = std::make_shared<LoggingManager>();

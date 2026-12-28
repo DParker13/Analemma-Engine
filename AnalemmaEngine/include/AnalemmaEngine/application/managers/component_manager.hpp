@@ -152,7 +152,7 @@ namespace AE::Application::Managers {
             std::shared_ptr<SparseSet<T, MAX_ENTITIES>> sparse_set = GetComponentSet<T>();
 
             if (sparse_set->HasElement(entity)) {
-                LOG_CORE(LoggingType::Warning, "Component already added to entity!");
+                LOG_CORE(LoggingType::Warning, "Component \"" + component_name + "\" already added to entity!");
                 return m_component_name_to_type[component_name];
             }
 
@@ -190,7 +190,7 @@ namespace AE::Application::Managers {
             std::shared_ptr<SparseSet<T, MAX_ENTITIES>> sparse_set = GetComponentSet<T>();
 
             if (sparse_set->HasElement(entity)) {
-                LOG_CORE(LoggingType::Warning, "Component already added to entity!");
+                LOG_CORE(LoggingType::Warning, "Component \"" + component_name + "\" already added to entity!");
                 return m_component_name_to_type[component_name];
             }
 

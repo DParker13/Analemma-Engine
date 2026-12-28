@@ -71,6 +71,10 @@ AnalemmaEngine/
 - **StateManager**: Controls application state (Playing, Paused, Stopped)
 - **LoggingManager**: Application-wide logging with file and console output
 
+The application registers built-in systems during initialization. A custom
+component factory must register the components those systems require.
+Game modules register additional systems separately.
+
 ### Component System
 Components derive from `AE::Core::IComponent`, which provides naming and serialization
 interfaces. Components can use `DirtyFlagBase` to track changes. Property drawing
@@ -118,11 +122,11 @@ ctest --test-dir build -C Debug --output-on-failure
 2. Load a scene and use the editor's play controls.
 
 The editor discovers C and C++ source and header files recursively under the
-project's `scripts/` directory. When a project is loaded, the editor builds and
+project's `scripts/` and `systems/` directories. When a project is loaded, the editor builds and
 loads its game module. Use **Project > Build Module** to pick up additions,
 changes, or removals after loading; the Source Tree shows the most recently
 discovered files. Existing project `Sources` lists are ignored and removed on
-save; move any sources outside `scripts/` into that directory. See
+save; move sources into `scripts/` or `systems/`. See
 `Example Project/scripts/` for working scripts.
 
 ### Creating a Native Script
@@ -167,7 +171,7 @@ component factory must also know how to create them from serialized data.
 
 ### Creating Custom Systems
 ```cpp
-#include <AnalemmaEngine/core/system.hpp>
+#include <AnalemmaEngine/application/game_module.hpp>
 
 class CustomSystem : public AE::Core::GameSystemBase<CustomComponent> {
 public:
@@ -177,9 +181,17 @@ public:
         // Process matching entities in m_entities.
     }
 };
+
+AE_REGISTER_SYSTEM(CustomSystem)
 ```
 
-Register systems with the ECS manager; see the default system factory for examples.
+Place the source under the project's `systems/` directory. Module systems must be
+default-constructible, have a unique `DEFINE_NAME`, and use already-registered
+component types. They are registered when the module loads, matched against
+existing entities, and destroyed before the module unloads. Do not register or
+unregister systems from system callbacks while the engine is iterating them.
+The module manager owns these systems; do not unregister them manually.
+Registration order between different source files is unspecified.
 
 ## Configuration
 

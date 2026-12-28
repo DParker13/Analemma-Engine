@@ -70,20 +70,19 @@ namespace AE::Application::Managers {
                 return *static_cast<T *>(m_systems[system_name]);
             }
 
-            T *system = new T(std::forward<Args>(params)...);
+            auto system = std::make_unique<T>(std::forward<Args>(params)...);
 
             // Extract and set the system signature from RequiredComponents
             Signature signature;
             for (auto component_name : system->GetRequiredComponents()) {
-                signature |= (1 << m_component_manager->GetComponentID(component_name));
+                signature.set(m_component_manager->GetComponentID(component_name));
             }
             m_signatures.insert({system_name, signature});
 
             // Create a pointer to the system and return it so it can be used externally
-            m_systems.insert({system_name, system});
-            m_systems_ordered.push_back(system);
-
-            return *system;
+            m_systems.insert({system_name, system.get()});
+            m_systems_ordered.push_back(system.get());
+            return *system.release();
         }
 
         /**
@@ -104,20 +103,19 @@ namespace AE::Application::Managers {
                 return *static_cast<T *>(m_systems[system_name]);
             }
 
-            T *system = new T();
+            auto system = std::make_unique<T>();
 
             // Extract and set the system signature from RequiredComponents
             Signature signature;
             for (auto component_name : system->GetRequiredComponents()) {
-                signature |= (1 << m_component_manager->GetComponentID(component_name));
+                signature.set(m_component_manager->GetComponentID(component_name));
             }
             m_signatures.insert({system_name, signature});
 
             // Create a pointer to the system and return it so it can be used externally
-            m_systems.insert({system_name, system});
-            m_systems_ordered.push_back(system);
-
-            return *system;
+            m_systems.insert({system_name, system.get()});
+            m_systems_ordered.push_back(system.get());
+            return *system.release();
         }
 
         /**

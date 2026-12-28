@@ -21,6 +21,7 @@
 
 #include <SDL3/SDL_loadso.h>
 
+#include <AnalemmaEngine/application/managers/ecs_manager.hpp>
 #include <AnalemmaEngine/core/scene.hpp>
 #include <AnalemmaEngine/core/script_base.hpp>
 
@@ -108,6 +109,25 @@ namespace AE::Application::Managers {
         /// @return New script instance, or nullptr if the name is not registered.
         std::unique_ptr<Core::ScriptBase> CreateScript(const std::string &name) const;
 
+        /// @brief Register a game-module system during module registration.
+        /// @return False if registration is not allowed or its name is already in use.
+        template <typename T>
+        bool RegisterSystem() {
+            static_assert(std::is_base_of_v<Core::SystemBase, T>, "T must inherit from AE::Core::SystemBase");
+            if (!m_registering_game_module) {
+                LogSystemRegistrationError("Game systems may only be registered during module registration.");
+                return false;
+            }
+            auto &ecs = GetECS();
+            if (ecs.IsSystemRegistered<T>()) {
+                LogSystemRegistrationError("Game system name already registered: " + std::string(T::StaticGetName()));
+                return false;
+            }
+            auto &system = ecs.RegisterSystem<T>();
+            m_module_systems.push_back(&system);
+            return true;
+        }
+
         // Game module unload callbacks
 
         /// @brief Add a callback invoked before the module is unloaded.
@@ -128,10 +148,14 @@ namespace AE::Application::Managers {
         std::unordered_map<std::string, LoadedLibrary> m_libraries;
         std::unordered_map<std::string, ScriptFactory> m_script_factories;
         std::vector<std::string> m_module_scene_names;
+        std::vector<Core::SystemBase *> m_module_systems;
+        bool m_registering_game_module = false;
         std::unordered_map<size_t, std::function<void()>> m_pre_unload_callbacks;
         size_t m_next_callback_id = 0;
 
         bool LoadLibraryInternal(const std::string &id, const std::filesystem::path &path);
         void UnloadLibraryInternal(const std::string &id);
+        ECSManager &GetECS();
+        void LogSystemRegistrationError(const std::string &message);
     };
 } // namespace AE::Application::Managers

@@ -20,11 +20,8 @@ namespace AE::Application::Managers {
         }
     }
 
-    /**
-     * Erases a destroyed entity from all system lists.
-     *
-     * @param entity The ID of the entity that was destroyed.
-     */
+    /// @brief Handles the destruction of an entity by removing it from all systems.
+    /// @param entity The ID of the entity that was destroyed.
     void SystemManager::EntityDestroyed(EntityID entity) {
         int erased_entities = 0;
 
@@ -33,23 +30,19 @@ namespace AE::Application::Managers {
         // Erase a destroyed entity from all system lists
         // m_entities is a set so no check needed
         for (auto &[type_name, system] : m_systems) {
-            erased_entities += static_cast<int>(system->m_entities.erase(entity));
+            if (system->m_entities.erase(entity)) {
+                system->OnEntityRemoved(entity);
+                erased_entities++;
+            }
         }
 
         LOG_CORE(LoggingType::Debug, "Erased EntityID \"" + std::to_string(entity) + "\" from " +
                                          std::to_string(erased_entities) + " Systems");
     }
 
-    /**
-     * Notifies each system that an entity's signature has changed.
-     *
-     * @param entity The ID of the entity whose signature has changed.
-     * @param entity_signature The new signature of the entity.
-     *
-     * This function iterates over each system and checks if the entity's new signature matches the system's signature.
-     * If it does, the entity is added to the system's set of entities. If it does not, the entity is removed from the
-     * system's set of entities.
-     */
+    /// @brief Notifies each system that an entity's signature has changed.
+    /// @param entity The ID of the entity whose signature has changed.
+    /// @param entity_signature The new signature of the entity.
     void SystemManager::EntitySignatureChanged(EntityID entity, Signature entity_signature) {
         int entity_added_to_systems = 0;
         int entity_removed_from_systems = 0;
@@ -84,11 +77,8 @@ namespace AE::Application::Managers {
         }
     }
 
-    /**
-     * @brief Iterates all systems and calls specific game loop method
-     *
-     * @param state Current game loop state
-     */
+    /// @brief Iterates all systems and calls the appropriate method based on the game loop state.
+    /// @param state Current game loop state
     void SystemManager::IterateSystems(GameLoopState state) {
         for (auto &system : m_systems_ordered) {
             switch (state) {
@@ -116,6 +106,10 @@ namespace AE::Application::Managers {
         }
     }
 
+    /// @brief Iterates all systems and calls the appropriate method based on the game loop state, passing the SDL
+    /// event.
+    /// @param event The SDL event to be processed.
+    /// @param state Current game loop state
     void SystemManager::IterateSystems(SDL_Event &event, GameLoopState state) {
 
         if (m_logging_manager->GetLoggingLevel() == LoggingType::Debug) {
@@ -152,6 +146,8 @@ namespace AE::Application::Managers {
         }
     }
 
+    /// @brief Unregisters a system from the system manager.
+    /// @param system Pointer to the system to be unregistered.
     void SystemManager::UnregisterSystem(SystemBase *system) {
         if (!system) {
             return;
@@ -168,6 +164,7 @@ namespace AE::Application::Managers {
             std::remove(m_systems_ordered.begin(), m_systems_ordered.end(), m_systems[std::string(system->GetName())]),
             m_systems_ordered.end());
         m_systems.erase(std::string(system->GetName()));
+        delete system;
     }
 
     bool SystemManager::IsSystemRegistered(SystemBase *system) {
@@ -175,7 +172,8 @@ namespace AE::Application::Managers {
             return false;
         }
 
-        return m_systems.find(std::string(system->GetName())) != m_systems.end();
+        const auto it = m_systems.find(std::string(system->GetName()));
+        return it != m_systems.end() && it->second == system;
     }
 
     void SystemManager::RemoveSignature(SystemBase *system) {

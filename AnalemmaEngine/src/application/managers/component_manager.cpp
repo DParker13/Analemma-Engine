@@ -97,7 +97,7 @@ namespace AE::Application::Managers {
 
         auto &sparse_set = m_component_id_to_data[component_id];
         if (sparse_set->HasElement(entity)) {
-            LOG_CORE(LoggingType::Warning, "Component already added to entity!");
+            LOG_CORE(LoggingType::Warning, "Component " + std::to_string(component_id) + " already added to entity!");
             return component_id;
         }
         if (!sparse_set->InsertEmpty(entity)) {

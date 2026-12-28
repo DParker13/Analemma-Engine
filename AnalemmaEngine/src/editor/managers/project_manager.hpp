@@ -32,6 +32,7 @@ namespace AE::Editor::Managers {
         std::filesystem::path GetProjectDirectory() const { return m_project.GetDirectory(); }
         std::filesystem::path GetProjectFile() const { return m_project.GetDirectory() / m_project.GetFileName(); }
         std::filesystem::path GetProjectScripts() const { return m_project.GetDirectory() / "scripts"; }
+        std::filesystem::path GetProjectSystems() const { return m_project.GetDirectory() / "systems"; }
         std::filesystem::path GetProjectAssets() const { return m_project.GetDirectory() / "assets"; }
         std::filesystem::path GetProjectScenes() const { return m_project.GetDirectory() / "scenes"; }
 

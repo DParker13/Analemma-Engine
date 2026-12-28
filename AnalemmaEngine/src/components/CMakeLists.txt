@@ -23,6 +23,7 @@ target_include_directories(AnalemmaEngine_Components PUBLIC
 target_link_libraries(AnalemmaEngine_Components PUBLIC
     box2d::box2d
     SDL3::SDL3
+    SDL3_mixer::SDL3_mixer
     SDL3_ttf::SDL3_ttf
     glm::glm
 )

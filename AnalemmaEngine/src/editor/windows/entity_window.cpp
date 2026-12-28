@@ -39,6 +39,7 @@ namespace AE::Editor {
 
             ImGui::Separator();
 
+            ImGui::BeginDisabled(g_app.GetSceneManager().GetCurrentScene() == nullptr);
             if (ImGui::Button("Create Entity")) {
                 EntityID entity = g_ecs.CreateEntity();
                 EntitySelected(entity);
@@ -55,6 +56,7 @@ namespace AE::Editor {
                     }
                 }
             }
+            ImGui::EndDisabled();
         }
         ImGui::End();
     }

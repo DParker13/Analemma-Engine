@@ -11,4 +11,5 @@ add_subdirectory(managers)
 target_link_libraries(AnalemmaEngine_Application PUBLIC
     AnalemmaEngine_Managers
     AnalemmaEngine_Components
+    AnalemmaEngine_Systems
 )

@@ -14,6 +14,7 @@
 #include <type_traits>
 #include <vector>
 
+#include <AnalemmaEngine/application/managers/module_manager.hpp>
 #include <AnalemmaEngine/core/script_base.hpp>
 
 /**
@@ -55,6 +56,22 @@ namespace AE::Application::Modules {
                 {name, []() -> std::unique_ptr<Core::ScriptBase> { return std::make_unique<T>(); }});
         }
     };
+
+    /// @brief Function type for registering a system with the module manager.
+    using SystemRegistration = bool (*)(Managers::ModuleManager &);
+
+    /// @brief Gets the system registrations for this game module.
+    AE_MODULE_LOCAL std::vector<SystemRegistration> &GetSystemRegistrations();
+
+    template <typename T>
+    class SystemRegistrar {
+    public:
+        SystemRegistrar() {
+            static_assert(std::is_base_of_v<Core::SystemBase, T>, "T must inherit from AE::Core::SystemBase");
+            GetSystemRegistrations().push_back(
+                [](Managers::ModuleManager &manager) { return manager.RegisterSystem<T>(); });
+        }
+    };
 } // namespace AE::Application::Modules
 
 #define AE_MODULE_DETAIL_CONCAT_IMPL(a, b) a##b
@@ -72,3 +89,10 @@ namespace AE::Application::Modules {
 /// @brief Register a script type using its spelling as the script name.
 /// @param Type The script type to register
 #define AE_REGISTER_SCRIPT(Type) AE_REGISTER_SCRIPT_AS(Type, #Type)
+
+/// @brief Register a default-constructible game system with the module.
+#define AE_REGISTER_SYSTEM(Type)                                                                                       \
+    namespace {                                                                                                        \
+        const ::AE::Application::Modules::SystemRegistrar<Type> AE_MODULE_DETAIL_CONCAT(ae_system_registrar_,          \
+                                                                                        __COUNTER__){};                \
+    }

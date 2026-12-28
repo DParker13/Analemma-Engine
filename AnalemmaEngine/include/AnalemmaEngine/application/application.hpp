@@ -17,7 +17,8 @@
 #include <AnalemmaEngine/application/managers/all_managers.hpp>
 #include <AnalemmaEngine/editor/editor_gui_base.hpp>
 #include <AnalemmaEngine/factories/component_factory_base.hpp>
-#include <AnalemmaEngine/factories/isystem_factory.hpp>
+
+#include <filesystem>
 
 namespace AE::Application {
     using Core::LoggingType;
@@ -62,13 +63,11 @@ namespace AE::Application {
         std::unique_ptr<Managers::RenderManager> m_render_manager;       /// Manages rendering operations
         std::unique_ptr<Managers::CameraManager> m_camera_manager;       /// Manages camera system
         std::unique_ptr<Managers::TransformManager> m_transform_manager; /// Manages transform hierarchy
-        std::unique_ptr<Managers::AudioManager> m_audio_manager;         /// Manages audio playback
         std::unique_ptr<Managers::EventManager> m_event_manager;         /// Manages event distribution and dispatch
         std::unique_ptr<Managers::SerializationManager>
             m_serialization_manager; /// Manages serialization and deserialization of scenes
         std::unique_ptr<Managers::ModuleManager> m_module_manager;            /// Manages runtime-loaded game modules
         std::unique_ptr<Factories::ComponentFactoryBase> m_component_factory; /// Factory for component creation
-        std::unique_ptr<Factories::ISystemFactory> m_system_factory;          /// Factory for system creation
         SDL_Renderer *m_renderer = nullptr;                                   /// SDL renderer instance
         SDL_Window *m_window = nullptr;                                       /// SDL window instance
         std::unique_ptr<Editor::EditorGUIBase, EditorDeleter> m_editor_gui;   /// Editor GUI interface
@@ -90,14 +89,12 @@ namespace AE::Application {
 
         /**
          * @brief Construct the Application instance.
-         * @param config_path Path to the configuration YAML file.
          * @param component_factory Factory for creating and registering components.
-         * @param system_factory Factory for creating and registering systems.
          *
-         * Initializes SDL, managers, and sets up the application singleton.
+         * Initializes SDL, managers, built-in systems, and the application singleton.
+         * The component factory must register the components required by built-in systems.
          */
-        Application(std::unique_ptr<Factories::ComponentFactoryBase> component_factory,
-                    std::unique_ptr<Factories::ISystemFactory> system_factory);
+        explicit Application(std::unique_ptr<Factories::ComponentFactoryBase> component_factory);
 
         /// @brief Destroy the Application instance and clean up resources.
         ~Application();
@@ -118,6 +115,13 @@ namespace AE::Application {
         static Application &GetInstance();
 
         // Getters and Setters
+        /**
+         * @brief Get SDL's application base directory, independent of the working directory.
+         * @return Path to the application directory (the resource directory for macOS app bundles by default).
+         * @throws std::runtime_error if the directory cannot be determined.
+         */
+        std::filesystem::path GetApplicationDirectory() const;
+
         /**
          * @brief Access the SDL renderer owned by the application.
          * @return SDL_Renderer pointer (owned by Application).
@@ -190,12 +194,6 @@ namespace AE::Application {
         Managers::TransformManager &GetTransformManager() { return *m_transform_manager; }
 
         /**
-         * @brief Access the audio manager.
-         * @return Reference to the audio manager.
-         */
-        Managers::AudioManager &GetAudioManager() { return *m_audio_manager; }
-
-        /**
          * @brief Access the event manager.
          * @return Reference to the event manager.
          */
@@ -224,12 +222,6 @@ namespace AE::Application {
          * @return Shared pointer to the component factory.
          */
         Factories::ComponentFactoryBase &GetComponentFactory() const { return *m_component_factory; }
-
-        /**
-         * @brief Access the system factory.
-         * @return Shared pointer to the system factory.
-         */
-        Factories::ISystemFactory &GetSystemFactory() const { return *m_system_factory; }
 
         /**
          * @brief Access the input event listener.
@@ -348,6 +340,9 @@ namespace AE::Application {
 
         /// @brief Initialize all core managers (ECS, Scene, State, etc.).
         void InitManagers();
+
+        /// @brief Register built-in engine systems.
+        void RegisterSystems();
 
         /// @brief Initialize SDL subsystems.
         void InitSDL();

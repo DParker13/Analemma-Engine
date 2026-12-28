@@ -3,11 +3,10 @@
  * @author Daniel Parker (DParker13)
  * @brief Manages all ECS managers (entities, components, and systems).
  *
- * @details Merges EntityManager, ComponentManager, and SystemManager into one
- * class for easier management of entities, components, and systems. A singleton is created in Application.cpp to handle
- * all entities, components, and systems in the game. This class handles all the backend management of the ECS framework
- * and has been further expanded by gameobject classes that act as a single class. Gameobjects follow the ECS framework
- * but are able to be manipulated by the user directly without a system.
+ * @details This class serves as a central manager for the Entity-Component-System (ECS) framework, integrating the
+ * EntityManager, ComponentManager, and SystemManager. It provides a unified interface for creating, destroying, and
+ * managing entities, components, and systems, ensuring that all ECS operations are properly coordinated and that
+ * systems are notified of relevant changes in entity signatures.
  * @version 0.1
  * @date 2025-02-23
  *
@@ -43,8 +42,13 @@ namespace AE::Application::Managers {
     /// @brief Destroys an entity and removes all its components.
     /// @param entity The ID of the entity to destroy.
     void ECSManager::DestroyEntity(EntityID entity) {
-        m_entity_manager->DestroyEntity(entity);
+        if (entity < 0 || entity >= MAX_ENTITIES) {
+            m_entity_manager->DestroyEntity(entity);
+            return;
+        }
         RemoveAllComponents(entity);
+        m_system_manager->EntityDestroyed(entity);
+        m_entity_manager->DestroyEntity(entity);
     }
 
     /// @brief Destroys all entities and removes all their components.
@@ -92,6 +96,9 @@ namespace AE::Application::Managers {
         }
     }
 
+    /// @brief Removes a specific component from an entity.
+    /// @param entity The ID of the entity from which the component will be removed.
+    /// @param component_id The ID of the component to remove.
     void ECSManager::RemoveComponent(EntityID entity, ComponentID component_id) {
         Signature signature = m_entity_manager->SetSignature(entity, component_id, false);
         m_system_manager->EntitySignatureChanged(entity, signature);
@@ -99,6 +106,9 @@ namespace AE::Application::Managers {
         NotifyComponentRemoved(entity);
     }
 
+    /// @brief Removes a specific component from an entity using the component's name.
+    /// @param entity The ID of the entity from which the component will be removed.
+    /// @param component_name The name of the component to remove.
     void ECSManager::RemoveComponent(EntityID entity, std::string component_name) {
         ComponentID component_id = GetComponentID(component_name);
         RemoveComponent(entity, component_id);
@@ -202,11 +212,24 @@ namespace AE::Application::Managers {
     /// @param system Pointer to the system to be unregistered.
     void ECSManager::UnregisterSystem(SystemBase *system) { m_system_manager->UnregisterSystem(system); }
 
+    /// @brief Matches existing entities to the given system based on its signature.
+    /// @param system The system to match existing entities against.
+    void ECSManager::MatchExistingEntities(SystemBase &system) {
+        const Signature signature = m_system_manager->GetSignature(&system);
+        for (EntityID entity : GetAllEntities()) {
+            if ((GetSignature(entity) & signature) == signature && system.m_entities.insert(entity).second) {
+                system.OnEntityAdded(entity);
+            }
+        }
+    }
+
     /// @brief Gets the component signature for an entity.
     /// @param entity The entity ID.
     /// @return A reference to the entity's component signature.
     const Signature &ECSManager::GetSignature(EntityID entity) const { return m_entity_manager->GetSignature(entity); }
 
+    /// @brief Registers a component listener with the ECS manager.
+    /// @param listener Pointer to the component listener to be registered.
     void ECSManager::RegisterComponentListener(ComponentListenerBase *listener) {
         if (listener) {
             m_component_listeners.push_back(listener);

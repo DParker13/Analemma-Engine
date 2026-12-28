@@ -158,6 +158,14 @@ namespace AE::Editor {
             Float::RenderProperty(id, "Top", c.m_margin_top, 0.0f);
             Float::RenderProperty(id, "Bottom", c.m_margin_bottom, 0.0f);
         }
+
+        void RenderAudioSource(AudioSource &c, int &id) {
+            std::string path = c.m_path;
+            String::RenderProperty(id, "Path", path);
+            c.m_path = path;
+            Float::RenderProperty(id, "Volume", c.m_volume, 0.0f, 1.0f);
+        }
+
     } // namespace
 
     ComponentPropertyRenderers::ComponentPropertyRenderers() {
@@ -175,5 +183,6 @@ namespace AE::Editor {
         Register<Checkbox>(RenderCheckbox);
         Register<Slider>(RenderSlider);
         Register<UIRect>(RenderUIRect);
+        Register<AudioSource>(RenderAudioSource);
     }
 } // namespace AE::Editor

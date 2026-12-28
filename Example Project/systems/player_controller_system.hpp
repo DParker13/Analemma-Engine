@@ -10,18 +10,18 @@
 
 #pragma once
 
+#include <AnalemmaEngine/application/game_module.hpp>
 #include <AnalemmaEngine/components/input/controller.hpp>
 #include <AnalemmaEngine/components/miscellaneous/transform_2d.hpp>
 #include <AnalemmaEngine/core/system.hpp>
 
 namespace AE::Systems {
-    using Components::Controller;
-    using Components::Transform2D;
     using Core::EntityID;
+
     /**
      * @brief System for player input to control entities.
      */
-    class PlayerControllerSystem : public Core::GameSystemBase<Transform2D, Controller> {
+    class PlayerControllerSystem : public Core::GameSystemBase<Components::Transform2D, Components::Controller> {
     public:
         DEFINE_NAME("Player Controller System")
 
@@ -31,4 +31,6 @@ namespace AE::Systems {
         void OnUpdate() override;
         void Move(EntityID entity, float speed);
     };
+
+    AE_REGISTER_SYSTEM(PlayerControllerSystem)
 } // namespace AE::Systems

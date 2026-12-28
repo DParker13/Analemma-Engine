@@ -1,5 +1,5 @@
 add_library(AnalemmaEngine_Systems STATIC
-    input/player_controller_system.cpp
+    audio/audio_system.cpp
     physics/collision_system.cpp
     physics/physics_system.cpp
     rendering/shape_system.cpp

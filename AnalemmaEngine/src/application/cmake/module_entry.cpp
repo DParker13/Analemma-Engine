@@ -13,14 +13,27 @@ namespace AE::Application::Modules {
         static std::vector<ScriptRegistration> registrations;
         return registrations;
     }
+
+    std::vector<SystemRegistration> &GetSystemRegistrations() {
+        static std::vector<SystemRegistration> registrations;
+        return registrations;
+    }
 } // namespace AE::Application::Modules
 
 /// @brief Registers this game module's scripts with the module manager.
 /// @param module_manager Module manager that receives the script factories.
 /// @return True when registration completes successfully.
 AE_MODULE_API bool RegisterGameModule(AE::Application::Managers::ModuleManager &module_manager) {
+    // Register scripts with the module manager.
     for (const auto &registration : AE::Application::Modules::GetScriptRegistrations()) {
         module_manager.RegisterScriptFactory(registration.name, registration.factory);
+    }
+
+    // Register systems with the module manager.
+    for (const auto &registration : AE::Application::Modules::GetSystemRegistrations()) {
+        if (!registration(module_manager)) {
+            return false;
+        }
     }
     return true;
 }

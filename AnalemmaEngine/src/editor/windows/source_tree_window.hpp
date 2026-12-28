@@ -1,7 +1,7 @@
 /**
  * @file source_tree_window.hpp
  * @author Daniel Parker (DParker13)
- * @brief Window for viewing the project script source tree.
+ * @brief Window for viewing the project module source tree.
  * @version 0.1
  * @date 2026-12-02
  *
@@ -20,7 +20,7 @@ namespace AE::Editor {
      * @class SourceTreeWindow
      * @brief Window for viewing the source tree.
      *
-     * Displays the script sources discovered during the latest module build.
+     * Displays sources currently discovered under the project source directories.
      */
     class SourceTreeWindow : public WindowBase {
     private:

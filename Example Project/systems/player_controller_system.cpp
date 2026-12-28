@@ -8,10 +8,13 @@
  * @copyright Copyright (c) 2024
  */
 
+#include "player_controller_system.hpp"
 #include <AnalemmaEngine/application/application.hpp>
-#include <AnalemmaEngine/systems/input/player_controller_system.hpp>
 
 namespace AE::Systems {
+    using Components::Controller;
+    using Components::Transform2D;
+
     /**
      * Updates the state of all entities managed by the PlayerControllerSystem.
      * This function is called every frame and processes input to move entities.

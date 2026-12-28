@@ -1,12 +1,14 @@
 Currently Working On:
-- Create entities in the editor
-    + Add components to an entity in the editor
 - Add ability to select and move entities using mouse in editor
 - Create textured sprite class
     + Used SDLImage to load and display images from file
+- Fix SDLMixer
 
 High Priority
+- Move component registration to game module
+    + Default components should registered via the application like default systems
 - Defer structural ECS changes (create/destroy entity, add/remove component) to a command queue flushed between systems
+    + Add OnDestroy application state that will loop through all systems and deconstruct each queued "destroyed" entity's components before it is officially destoryed in the ECS
     + Prevents iterator invalidation (UB) when a system hook mutates entity membership mid-loop
     + See TODO in script_system.cpp: script hooks that spawn/destroy entities mutate m_scripts/m_entities while they are being iterated
     + Same bug class as the scene deletion segfault in scene_window.cpp (erasing from m_scenes while iterating it)

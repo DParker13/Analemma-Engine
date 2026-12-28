@@ -184,7 +184,15 @@ namespace AE::Application::Managers {
             return false;
         }
 
-        if (!register_fn(*this)) {
+        bool registered = false;
+        m_registering_game_module = true;
+        try {
+            registered = register_fn(*this);
+        } catch (const std::exception &error) {
+            LOG(LoggingType::Error, "Game module registration error: " + std::string(error.what()));
+        }
+        m_registering_game_module = false;
+        if (!registered) {
             LOG(LoggingType::Error, "RegisterGameModule failed for: " + module_path.string());
             UnloadGameModule();
             return false;
@@ -227,6 +235,15 @@ namespace AE::Application::Managers {
             unregister_fn();
         }
 
+        auto &ecs = GetECS();
+        for (auto *system : m_module_systems) {
+            const auto systems = ecs.GetAllSystems();
+            if (std::find(systems.begin(), systems.end(), system) != systems.end()) {
+                ecs.UnregisterSystem(system);
+            }
+        }
+        m_module_systems.clear();
+
         g_app.GetEventManager().Clear();
 
         UnloadLibraryInternal(GAME_LIBRARY_ID);
@@ -240,6 +257,10 @@ namespace AE::Application::Managers {
     bool ModuleManager::HasScript(const std::string &name) const {
         return m_script_factories.find(name) != m_script_factories.end();
     }
+
+    ECSManager &ModuleManager::GetECS() { return g_app.GetECSManager(); }
+
+    void ModuleManager::LogSystemRegistrationError(const std::string &message) { LOG(LoggingType::Error, message); }
 
     /// @brief Create a new instance of a registered script.
     /// @param name Registered script name.

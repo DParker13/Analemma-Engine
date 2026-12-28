@@ -210,21 +210,20 @@ namespace AE::Application::Managers {
          * @tparam Args Types of parameters
          * @param params System parameters
          * @return T& Reference to the registered system
+         * @note Newly registered systems are matched against existing entities.
          */
         template <typename T, typename... Args>
         T &RegisterSystem(Args &&...params) {
+            const bool already_registered = m_system_manager->IsSystemRegistered<T>();
             T &system = m_system_manager->RegisterSystem<T, Args...>(std::forward<Args>(params)...);
-            return system;
-        }
-
-        /**
-         * @brief Registers a system to the ECS manager
-         * @tparam T System type
-         * @return T& Reference to the registered system
-         */
-        template <typename T>
-        T &RegisterSystem() {
-            T &system = m_system_manager->RegisterSystem<T>();
+            if (!already_registered) {
+                try {
+                    MatchExistingEntities(system);
+                } catch (...) {
+                    m_system_manager->UnregisterSystem(&system);
+                    throw;
+                }
+            }
             return system;
         }
 
@@ -381,5 +380,8 @@ namespace AE::Application::Managers {
                 }
             }
         }
+
+    private:
+        void MatchExistingEntities(SystemBase &system);
     };
 } // namespace AE::Application::Managers

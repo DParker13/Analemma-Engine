@@ -141,6 +141,19 @@ namespace AE::Editor {
         }
     }
 
+    void EditorGUI::OnStart() {
+        // Clear assets folder
+        std::filesystem::path assets_dir = g_app.GetApplicationDirectory() / "assets";
+        if (std::filesystem::exists(assets_dir)) {
+            std::filesystem::remove_all(assets_dir);
+        }
+
+        // Copy assets to build directory or appropriate location
+        std::filesystem::copy(m_project_manager->GetProjectAssets(), assets_dir,
+                              std::filesystem::copy_options::recursive |
+                                  std::filesystem::copy_options::overwrite_existing);
+    }
+
     void EditorGUI::OnUpdate() { MoveCamera(100.0f); }
 
     /// @brief Renders the editor GUI

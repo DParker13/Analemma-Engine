@@ -18,7 +18,7 @@ TEST_CASE("Component property renderers: built-in and custom types") {
 
     REQUIRE(renderers.Find(name));
     REQUIRE(renderers.Find(transform));
-    REQUIRE_FALSE(renderers.Find(audio));
+    REQUIRE(renderers.Find(audio));
     REQUIRE_FALSE(renderers.Find(custom));
 
     renderers.Register<TestComponent>(RenderTestComponent);

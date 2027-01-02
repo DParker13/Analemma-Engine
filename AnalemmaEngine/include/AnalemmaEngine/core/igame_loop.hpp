@@ -19,6 +19,7 @@ namespace AE::Core {
         virtual void OnPreEvent() = 0;
         virtual void OnEvent(SDL_Event &event) = 0;
         virtual void OnWindowResize(SDL_Event &event) = 0;
+        virtual void OnFixedUpdate() = 0;
         virtual void OnUpdate() = 0;
         virtual void OnRender() = 0;
         virtual void OnPostRender() = 0;

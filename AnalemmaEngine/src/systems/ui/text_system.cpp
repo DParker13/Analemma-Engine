@@ -26,6 +26,14 @@ namespace AE::Systems {
         m_font = nullptr;
     }
 
+    void TextSystem::OnWindowResize(SDL_Event &event) {
+        for (auto &entity : m_entities) {
+            auto &text = g_ecs.GetComponent<Text>(entity);
+
+            text.MarkDirty();
+        }
+    }
+
     /**
      * Updates all UI element textures
      */

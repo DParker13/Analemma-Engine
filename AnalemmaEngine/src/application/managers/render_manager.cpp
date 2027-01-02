@@ -5,11 +5,6 @@ namespace AE::Application::Managers {
     using namespace Core;
     using namespace Components;
 
-    RenderManager::RenderManager() {
-        // Listen for changes to Texture and Transform2D components to track renderable entities
-        ListenForComponents({g_ecs.GetComponentID<Texture>(), g_ecs.GetComponentID<Transform2D>()});
-    }
-
     /**
      * @brief Destructor. Cleans up all SDL_Texture layers.
      */
@@ -38,43 +33,7 @@ namespace AE::Application::Managers {
     }
 
     /**
-     * @brief Render each entity to its respective texture layer for each camera, then combine all layers on the screen.
-     *
-     * Iterates over cached renderable entities and all active cameras, rendering each entity to the appropriate layer
-     * texture. Finally, all layers are rendered to the screen in order.
-     */
-    void RenderManager::OnRender() {
-        if (g_app.GetStateManager().IsState(ApplicationState::Playing)) {
-            for (EntityID camera_entity : g_app.GetCameraManager().GetAllActiveCameras()) {
-                auto &camera = g_ecs.GetComponent<Camera>(camera_entity);
-                auto &camera_transform = g_ecs.GetComponent<Transform2D>(camera_entity);
-
-                // Use cached set instead of GetEntitiesWithComponents for performance
-                for (EntityID entity : m_renderable_entities) {
-                    auto &transform = g_ecs.GetComponent<Transform2D>(entity);
-                    auto &texture = g_ecs.GetComponent<Texture>(entity);
-                    RenderTextureToLayer(camera, camera_transform, transform, texture);
-                }
-            }
-        }
-        else {
-            // In editor, render all cached entities using the editor camera
-            for (EntityID entity : m_renderable_entities) {
-                auto &transform = g_ecs.GetComponent<Transform2D>(entity);
-                auto &texture = g_ecs.GetComponent<Texture>(entity);
-                RenderTextureToLayer(g_app.GetEditorGUI().GetEditorCamera(),
-                                     g_app.GetEditorGUI().GetEditorCameraTransform(), transform, texture);
-            }
-        }
-
-        // Render all layers in order, back to front (layer 0 first, layer 1 second, etc...)
-        RenderAllLayers();
-    }
-
-    /**
-     * @brief Clears all the layer textures for the next frame and removes unused layers.
-     *
-     * Removes any layer textures that were not used this frame, and clears all remaining layers to transparent.
+     * @brief Clears all layer textures to transparent for the next frame.
      */
     void RenderManager::OnPostRender() {
         auto *renderer = g_app.GetRenderer();
@@ -88,23 +47,6 @@ namespace AE::Application::Managers {
     }
 
     std::map<int, SDL_Texture *> RenderManager::GetAllLayers() const { return m_layers; }
-
-    /**
-     * @brief Called when a tracked component (Transform2D or Texture) is added to an entity.
-     * If entity has both required components, it's added to the renderable cache.
-     * @param component Pointer to the component that was added.
-     * @param entity The entity ID that gained a component.
-     */
-    void RenderManager::OnComponentAdded(Core::IComponent *component, Core::EntityID entity) {
-        m_renderable_entities.insert(entity);
-    }
-
-    /**
-     * @brief Called when a tracked component is removed from an entity.
-     * Removes entity from renderable cache.
-     * @param entity The entity ID that lost a component.
-     */
-    void RenderManager::OnComponentRemoved(Core::EntityID entity) { m_renderable_entities.erase(entity); }
 
     /**
      * @brief Creates a texture layer for the entity's layer if it doesn't already exist.
@@ -153,7 +95,6 @@ namespace AE::Application::Managers {
         auto *renderer = g_app.GetRenderer();
 
         if (texture.m_texture == nullptr) {
-            LOG(LoggingType::Error, "Entity has no texture to render!");
             return;
         }
 

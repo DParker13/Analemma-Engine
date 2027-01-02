@@ -7,7 +7,7 @@ public:
     DEFINE_NAME("ModuleTestSystem");
 
     ~ModuleTestSystem() override {
-        for (auto entity : m_entities) {
+        for (auto &entity : m_entities) {
             g_ecs.GetComponent<AE::Components::Name>(entity).m_name = "destroyed";
         }
     }
@@ -17,7 +17,7 @@ public:
     }
 
     void OnUpdate() override {
-        for (auto entity : m_entities) {
+        for (auto &entity : m_entities) {
             g_ecs.GetComponent<AE::Components::Name>(entity).m_name = "updated";
         }
     }

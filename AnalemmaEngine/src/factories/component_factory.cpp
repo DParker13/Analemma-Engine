@@ -34,6 +34,7 @@ namespace AE::Factories {
         m_ecs_manager->RegisterComponentID<UIRect>();
         m_ecs_manager->RegisterComponentID<Name>();
         m_ecs_manager->RegisterComponentID<Script>();
+        m_ecs_manager->RegisterComponentID<Sprite>();
     }
 
     /**
@@ -95,6 +96,9 @@ namespace AE::Factories {
             }
             else if (component_name == "Script") {
                 AddComponent<Script>(entity, reader);
+            }
+            else if (component_name == "Sprite") {
+                AddComponent<Sprite>(entity, reader);
             }
             else {
                 throw std::runtime_error("Unknown component type: " + component_name);

@@ -9,4 +9,3 @@
 #include <AnalemmaEngine/application/managers/scene_manager.hpp>
 #include <AnalemmaEngine/application/managers/serialization_manager.hpp>
 #include <AnalemmaEngine/application/managers/state_manager.hpp>
-#include <AnalemmaEngine/application/managers/transform_manager.hpp>

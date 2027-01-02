@@ -12,19 +12,22 @@
 #include <AnalemmaEngine/systems/rendering/shape_system.hpp>
 
 namespace AE::Systems {
+    void ShapeSystem::OnWindowResize(SDL_Event &event) {
+        // Mark all shapes as dirty when the window is resized as their rendering may need to be updated to fit the new
+        // window size
+        for (auto &entity : m_entities) {
+            auto &shape = g_ecs.GetComponent<Shape>(entity);
+
+            shape.MarkDirty();
+        }
+    }
+
     void ShapeSystem::OnRender() {
         for (auto &entity : m_entities) {
             auto &texture = g_ecs.GetComponent<Texture>(entity);
             auto &shape = g_ecs.GetComponent<Shape>(entity);
 
-            if (shape.IsDirty()) {
-                // Make sure the shape and texture sizes stay in sync
-                if (!CompareTextureAndShape(texture, shape)) {
-                    SDL_DestroyTexture(texture.m_texture); // TODO: Update texture instead of destroying and recreating
-                    CreateTextureForEntity(entity);
-                    texture.MarkDirty();
-                }
-
+            if (shape.IsDirty() && texture.m_texture) {
                 SDL_SetRenderTarget(g_app.GetRenderer(), texture.m_texture);
                 SDL_SetRenderDrawColor(g_app.GetRenderer(), 0, 0, 0, 0);
                 SDL_RenderClear(g_app.GetRenderer());
@@ -33,7 +36,7 @@ namespace AE::Systems {
 
                 switch (shape.m_type) {
                 case Shape::ShapeType::Box: {
-                    const SDL_FRect rect = SDL_FRect({0, 0, shape.m_size.x, shape.m_size.y});
+                    const SDL_FRect rect = SDL_FRect({0, 0, texture.m_size.x, texture.m_size.y});
                     if (shape.m_filled) {
                         SDL_RenderFillRect(g_app.GetRenderer(), &rect);
                     }
@@ -46,24 +49,5 @@ namespace AE::Systems {
                 shape.MarkClean();
             }
         }
-    }
-
-    void ShapeSystem::OnEntityAdded(EntityID entity) { CreateTextureForEntity(entity); }
-
-    void ShapeSystem::CreateTextureForEntity(EntityID entity) {
-        auto &texture = g_ecs.GetComponent<Texture>(entity);
-        auto &shape = g_ecs.GetComponent<Shape>(entity);
-
-        if (texture.m_texture == nullptr) {
-            texture.m_size = {shape.m_size.x, shape.m_size.y};
-            texture.m_texture =
-                SDL_CreateTexture(g_app.GetRenderer(), SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET,
-                                  static_cast<int>(texture.m_size.x), static_cast<int>(texture.m_size.y));
-            SDL_SetTextureBlendMode(texture.m_texture, SDL_BLENDMODE_BLEND);
-        }
-    }
-
-    bool ShapeSystem::CompareTextureAndShape(Texture &texture, Shape &shape) {
-        return (texture.m_size.x == shape.m_size.x && texture.m_size.y == shape.m_size.y);
     }
 } // namespace AE::Systems

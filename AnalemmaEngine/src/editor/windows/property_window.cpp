@@ -82,6 +82,7 @@ namespace AE::Editor {
                     ComponentMenuItem<Components::Script>(*m_selected_entity);
                     ComponentMenuItem<Components::Shape>(*m_selected_entity);
                     ComponentMenuItem<Components::Slider>(*m_selected_entity);
+                    ComponentMenuItem<Components::Sprite>(*m_selected_entity);
                     ComponentMenuItem<Components::Text>(*m_selected_entity);
                     ComponentMenuItem<Components::Texture>(*m_selected_entity);
                     ComponentMenuItem<Components::Transform2D>(*m_selected_entity);

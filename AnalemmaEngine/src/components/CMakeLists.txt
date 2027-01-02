@@ -8,6 +8,7 @@ add_library(AnalemmaEngine_Components STATIC
     physics/collider_2d.cpp
     physics/rigidbody.cpp
     rendering/shape.cpp
+    rendering/sprite.cpp
     rendering/texture.cpp
     ui/checkbox.cpp
     ui/interactive.cpp

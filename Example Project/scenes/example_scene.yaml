@@ -25,3 +25,12 @@ Entities:
         name: "Scene Setup Script"
       Script:
         script: "ExampleSceneSetupScript"
+  - Entity:
+      Texture:
+        size: [0, 0]
+      Transform2D:
+        {}
+      Name:
+        name: "Sprite Test"
+      Sprite:
+        texture_path: "./assets/sprites/tiles/Grass Sheet.png"

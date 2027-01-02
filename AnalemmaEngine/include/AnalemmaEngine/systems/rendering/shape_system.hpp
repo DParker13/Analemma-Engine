@@ -24,12 +24,9 @@ namespace AE::Systems {
     // Forward declaration
     class CameraSystem;
 
-    /**
-     * @brief Renders primitive geometric shapes
-     *
-     * Draws rectangles, circles, and lines to screen.
-     * Processes entities with Transform2D and Shape components.
-     */
+    /// @brief System responsible for rendering 2D shapes based on their Transform2D, Texture, and Shape components.
+    /// @details This system iterates over all entities with Transform2D, Texture, and Shape components and renders them
+    /// accordingly.
     class ShapeSystem : public Core::GameSystemBase<Transform2D, Texture, Shape> {
     public:
         DEFINE_NAME("Shape System")
@@ -37,11 +34,7 @@ namespace AE::Systems {
     public:
         ShapeSystem() = default;
 
+        void OnWindowResize(SDL_Event &event) override;
         void OnRender() override;
-        void OnEntityAdded(EntityID entity) override;
-
-    private:
-        void CreateTextureForEntity(EntityID entity);
-        bool CompareTextureAndShape(Texture &texture, Shape &shape);
     };
 } // namespace AE::Systems

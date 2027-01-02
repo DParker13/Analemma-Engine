@@ -15,7 +15,6 @@
 #include <AnalemmaEngine/application/managers/module_manager.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cctype>
 #include <fstream>
 #include <sstream>
@@ -96,11 +95,16 @@ namespace AE::Editor::Managers {
     } // namespace
 
     std::vector<std::filesystem::path> ModuleBuilder::DiscoverSources(const std::filesystem::path &project_directory) {
-        constexpr std::array directories{"scripts", "systems"};
-        constexpr std::array extensions{".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"};
+        return DiscoverFiles(project_directory, {"scripts", "systems"},
+                             {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"});
+    }
+
+    std::vector<std::filesystem::path> ModuleBuilder::DiscoverFiles(const std::filesystem::path &root_directory,
+                                                                    const std::vector<std::string> &directories,
+                                                                    const std::vector<std::string> &file_extensions) {
         std::vector<std::filesystem::path> sources;
-        for (const auto *name : directories) {
-            const auto directory = std::filesystem::absolute(project_directory / name).lexically_normal();
+        for (const auto &name : directories) {
+            const auto directory = std::filesystem::absolute(root_directory / name).lexically_normal();
             if (!std::filesystem::exists(directory)) {
                 continue;
             }
@@ -111,7 +115,8 @@ namespace AE::Editor::Managers {
             for (const auto &entry : std::filesystem::recursive_directory_iterator(directory)) {
                 const auto extension = entry.path().extension().string();
                 if (entry.is_regular_file() &&
-                    std::find(extensions.begin(), extensions.end(), extension) != extensions.end()) {
+                    (file_extensions.empty() ||
+                     std::find(file_extensions.begin(), file_extensions.end(), extension) != file_extensions.end())) {
                     sources.push_back(entry.path());
                 }
             }

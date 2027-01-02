@@ -16,7 +16,6 @@
 
 #pragma once
 
-#include <AnalemmaEngine/application/listeners/component_listener_base.hpp>
 #include <AnalemmaEngine/application/managers/component_manager.hpp>
 #include <AnalemmaEngine/application/managers/entity_manager.hpp>
 #include <AnalemmaEngine/application/managers/system_manager.hpp>
@@ -26,7 +25,6 @@ namespace AE::Application::Managers {
     using Core::EntityID;
     using Core::IArchetype;
     using Core::Signature;
-    using Listeners::ComponentListenerBase;
 
     /**
      * @brief Coordinates between entity, component, and system managers.
@@ -36,7 +34,6 @@ namespace AE::Application::Managers {
         std::unique_ptr<EntityManager> m_entity_manager;
         std::shared_ptr<ComponentManager> m_component_manager;
         std::unique_ptr<SystemManager> m_system_manager;
-        std::vector<Listeners::ComponentListenerBase *> m_component_listeners;
 
     public:
         std::shared_ptr<LoggingManager> m_logging_manager;
@@ -96,7 +93,6 @@ namespace AE::Application::Managers {
             ComponentID component_id = m_component_manager->AddComponent<T>(entity);
             Signature signature = m_entity_manager->SetSignature(entity, component_id);
             m_system_manager->EntitySignatureChanged(entity, signature);
-            NotifyComponentAdded(component_id, entity);
         }
 
         /**
@@ -107,10 +103,9 @@ namespace AE::Application::Managers {
          */
         template <typename T>
         void AddComponent(EntityID entity, T component) {
-            ComponentID component_id = m_component_manager->AddComponent<T>(entity, component);
+            ComponentID component_id = m_component_manager->AddComponent<T>(entity, std::move(component));
             Signature signature = m_entity_manager->SetSignature(entity, component_id);
             m_system_manager->EntitySignatureChanged(entity, signature);
-            NotifyComponentAdded(component_id, entity);
         }
 
         void AddComponent(EntityID entity, ComponentID component_id);
@@ -126,7 +121,6 @@ namespace AE::Application::Managers {
             Signature signature = m_entity_manager->SetSignature(entity, GetComponentID<T>(), false);
             m_system_manager->EntitySignatureChanged(entity, signature);
             m_component_manager->RemoveComponent<T>(entity);
-            NotifyComponentRemoved(entity);
         }
 
         void RemoveComponent(EntityID entity, ComponentID component_id);
@@ -325,61 +319,6 @@ namespace AE::Application::Managers {
          * @param state The game loop state
          */
         void IterateSystems(SDL_Event &event, GameLoopState state);
-
-        // ============================================================================
-        // Component Listeners
-        // ============================================================================
-
-        /**
-         * @brief Register a listener to receive component change notifications.
-         * @param listener The listener to register.
-         */
-        void RegisterComponentListener(ComponentListenerBase *listener);
-
-        /**
-         * @brief Notify all listeners that a component was added to an entity.
-         * @param entity The entity ID that was added.
-         */
-        void NotifyComponentAdded(ComponentID component_id, EntityID entity) {
-            for (ComponentListenerBase *listener : m_component_listeners) {
-                const auto &listened_components = listener->GetListenedComponents();
-                if (listened_components.count(component_id)) {
-                    // Check if entity now has all components the listener is interested in
-                    bool has_all_components = true;
-                    for (ComponentID id : listened_components) {
-                        if (!HasComponent(entity, id)) {
-                            has_all_components = false;
-                            break;
-                        }
-                    }
-                    if (has_all_components) {
-                        listener->OnComponentAdded(m_component_manager->GetComponent(entity, component_id), entity);
-                    }
-                }
-            }
-        }
-
-        /**
-         * @brief Notify all listeners that a component was removed from an entity.
-         * @param entity The entity ID that was removed.
-         */
-        void NotifyComponentRemoved(EntityID entity) {
-            for (ComponentListenerBase *listener : m_component_listeners) {
-                const auto &listened_components = listener->GetListenedComponents();
-                // Check if entity still has all components the listener is interested in
-                bool has_all_components = true;
-                for (ComponentID id : listened_components) {
-                    if (!HasComponent(entity, id)) {
-                        has_all_components = false;
-                        break;
-                    }
-                }
-                // Only notify if entity no longer has all required components
-                if (!has_all_components) {
-                    listener->OnComponentRemoved(entity);
-                }
-            }
-        }
 
     private:
         void MatchExistingEntities(SystemBase &system);

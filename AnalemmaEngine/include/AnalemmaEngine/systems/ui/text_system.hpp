@@ -44,6 +44,7 @@ namespace AE::Systems {
         ~TextSystem();
 
         // System interface
+        void OnWindowResize(SDL_Event &event) override;
         void OnRender() override;
 
     private:

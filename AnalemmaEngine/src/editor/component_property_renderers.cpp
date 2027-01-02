@@ -88,7 +88,6 @@ namespace AE::Editor {
         void RenderShape(Shape &c, int &id) {
             bool changed = false;
             changed |= Bool::RenderProperty(id, "Filled", c.m_filled);
-            changed |= Vec2::RenderProperty(id, "Size", c.m_size, {0.0f, 0.0f});
             changed |= Color::RenderProperty(id, "Color", c.m_color);
             if (changed) {
                 c.MarkDirty();
@@ -166,6 +165,12 @@ namespace AE::Editor {
             Float::RenderProperty(id, "Volume", c.m_volume, 0.0f, 1.0f);
         }
 
+        void RenderSprite(Sprite &c, int &id) {
+            std::string path = c.m_texture_path.string();
+            String::RenderProperty(id, "Texture Path", path);
+            c.m_texture_path = path;
+        }
+
     } // namespace
 
     ComponentPropertyRenderers::ComponentPropertyRenderers() {
@@ -184,5 +189,6 @@ namespace AE::Editor {
         Register<Slider>(RenderSlider);
         Register<UIRect>(RenderUIRect);
         Register<AudioSource>(RenderAudioSource);
+        Register<Sprite>(RenderSprite);
     }
 } // namespace AE::Editor

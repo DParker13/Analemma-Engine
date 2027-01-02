@@ -56,14 +56,13 @@ namespace AE::Application {
         SDL_Event event;                                 /// SDL event used for polling in the event loop
 
     protected:
-        std::shared_ptr<Managers::ECSManager> m_ecs_manager;             /// Manages entity-component-system
-        std::shared_ptr<Managers::LoggingManager> m_logging_manager;     /// Manages application logging
-        std::unique_ptr<Managers::SceneManager> m_scene_manager;         /// Manages scene loading/switching
-        std::unique_ptr<Managers::StateManager> m_state_manager;         /// Manages application state transitions
-        std::unique_ptr<Managers::RenderManager> m_render_manager;       /// Manages rendering operations
-        std::unique_ptr<Managers::CameraManager> m_camera_manager;       /// Manages camera system
-        std::unique_ptr<Managers::TransformManager> m_transform_manager; /// Manages transform hierarchy
-        std::unique_ptr<Managers::EventManager> m_event_manager;         /// Manages event distribution and dispatch
+        std::shared_ptr<Managers::ECSManager> m_ecs_manager;         /// Manages entity-component-system
+        std::shared_ptr<Managers::LoggingManager> m_logging_manager; /// Manages application logging
+        std::unique_ptr<Managers::SceneManager> m_scene_manager;     /// Manages scene loading/switching
+        std::unique_ptr<Managers::StateManager> m_state_manager;     /// Manages application state transitions
+        std::unique_ptr<Managers::RenderManager> m_render_manager;   /// Manages rendering operations
+        std::unique_ptr<Managers::CameraManager> m_camera_manager;   /// Manages camera system
+        std::unique_ptr<Managers::EventManager> m_event_manager;     /// Manages event distribution and dispatch
         std::unique_ptr<Managers::SerializationManager>
             m_serialization_manager; /// Manages serialization and deserialization of scenes
         std::unique_ptr<Managers::ModuleManager> m_module_manager;            /// Manages runtime-loaded game modules
@@ -188,12 +187,6 @@ namespace AE::Application {
         Managers::CameraManager &GetCameraManager() const { return *m_camera_manager; }
 
         /**
-         * @brief Access the transform manager.
-         * @return Reference to the transform manager.
-         */
-        Managers::TransformManager &GetTransformManager() { return *m_transform_manager; }
-
-        /**
          * @brief Access the event manager.
          * @return Reference to the event manager.
          */
@@ -313,6 +306,9 @@ namespace AE::Application {
          */
         virtual void OnWindowResize(SDL_Event &event);
 
+        /// @brief Called at a fixed timestep for physics and other fixed updates.
+        virtual void OnFixedUpdate();
+
         /**
          * @brief Update system and entity game states.
          * Called every frame to update game logic.
@@ -355,9 +351,6 @@ namespace AE::Application {
 
         /// @brief Initialize ImGUI Editor.
         void InitEditor();
-
-        /// @brief Register component listeners.
-        void RegisterComponentListeners();
 
         /// @brief Run fixed timestep physics updates.
         void PhysicsLoop();

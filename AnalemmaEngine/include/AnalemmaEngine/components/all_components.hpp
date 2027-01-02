@@ -19,6 +19,7 @@
 #include <AnalemmaEngine/components/physics/collider_2d.hpp>
 #include <AnalemmaEngine/components/physics/rigidbody.hpp>
 #include <AnalemmaEngine/components/rendering/shape.hpp>
+#include <AnalemmaEngine/components/rendering/sprite.hpp>
 #include <AnalemmaEngine/components/rendering/texture.hpp>
 #include <AnalemmaEngine/components/ui/checkbox.hpp>
 #include <AnalemmaEngine/components/ui/interactive.hpp>

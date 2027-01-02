@@ -70,7 +70,6 @@ namespace AE::Application::Managers {
         m_component_manager->AddComponent(entity, component_id);
         Signature signature = m_entity_manager->SetSignature(entity, component_id);
         m_system_manager->EntitySignatureChanged(entity, signature);
-        NotifyComponentAdded(component_id, entity);
     }
 
     /// @brief Adds a component to an entity using the component's name.
@@ -91,7 +90,6 @@ namespace AE::Application::Managers {
                 Signature signature = m_entity_manager->SetSignature(entity, (ComponentID)i, false);
                 m_system_manager->EntitySignatureChanged(entity, signature);
                 m_component_manager->RemoveComponent(entity, i);
-                NotifyComponentRemoved(entity);
             }
         }
     }
@@ -103,7 +101,6 @@ namespace AE::Application::Managers {
         Signature signature = m_entity_manager->SetSignature(entity, component_id, false);
         m_system_manager->EntitySignatureChanged(entity, signature);
         m_component_manager->RemoveComponent(entity, component_id);
-        NotifyComponentRemoved(entity);
     }
 
     /// @brief Removes a specific component from an entity using the component's name.
@@ -227,14 +224,6 @@ namespace AE::Application::Managers {
     /// @param entity The entity ID.
     /// @return A reference to the entity's component signature.
     const Signature &ECSManager::GetSignature(EntityID entity) const { return m_entity_manager->GetSignature(entity); }
-
-    /// @brief Registers a component listener with the ECS manager.
-    /// @param listener Pointer to the component listener to be registered.
-    void ECSManager::RegisterComponentListener(ComponentListenerBase *listener) {
-        if (listener) {
-            m_component_listeners.push_back(listener);
-        }
-    }
 
     /// @brief Loop through all systems
     /// @param state Game loop state

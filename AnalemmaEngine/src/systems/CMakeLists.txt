@@ -1,8 +1,11 @@
 add_library(AnalemmaEngine_Systems STATIC
     audio/audio_system.cpp
+    miscellaneous/transform_system.cpp
     physics/collision_system.cpp
     physics/physics_system.cpp
+    rendering/render_system.cpp
     rendering/shape_system.cpp
+    rendering/sprite_system.cpp
     scripting/script_system.cpp
     ui/interact_system.cpp
     ui/text_system.cpp

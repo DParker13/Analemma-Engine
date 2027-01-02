@@ -14,7 +14,13 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <numbers>
+
 #include <AnalemmaEngine/application/application.hpp>
+#include <AnalemmaEngine/systems/rendering/render_system.hpp>
 
 #include "control_bar.hpp"
 #include "editor_gui.hpp"
@@ -36,6 +42,33 @@
 namespace AE::Editor {
     using namespace Core;
     using namespace Components;
+
+    namespace {
+        constexpr float gizmo_axis_length = 80.0f;
+        constexpr float gizmo_hit_radius = 8.0f;
+        constexpr float gizmo_axis_origin_offset = 12.0f;
+
+        /// @brief Calculates the squared distance from a point to a line segment.
+        /// @param point The point to measure from.
+        /// @param start The start of the line segment.
+        /// @param end The end of the line segment.
+        /// @return The squared distance from the point to the closest point on the segment.
+        float DistanceSquaredToSegment(const glm::vec2 &point, const glm::vec2 &start, const glm::vec2 &end) {
+            const glm::vec2 segment = end - start;
+            const float segment_length_squared = segment.x * segment.x + segment.y * segment.y;
+            if (segment_length_squared == 0.0f) {
+                const glm::vec2 offset = point - start;
+                return offset.x * offset.x + offset.y * offset.y;
+            }
+
+            const glm::vec2 offset = point - start;
+            const float projection =
+                std::clamp((offset.x * segment.x + offset.y * segment.y) / segment_length_squared, 0.0f, 1.0f);
+            const glm::vec2 closest_point = start + segment * projection;
+            const glm::vec2 distance = point - closest_point;
+            return distance.x * distance.x + distance.y * distance.y;
+        }
+    } // namespace
 
     /// @brief Constructs the EditorGUI, initializing the project manager, menu, control bar, and default windows.
     EditorGUI::EditorGUI() {
@@ -130,9 +163,26 @@ namespace AE::Editor {
 
         m_is_focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow);
 
+        if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT) {
+            m_active_gizmo_axis = GizmoAxis::None;
+            m_gizmo_entity = -1;
+        }
+
         // Handle editor events only when the application is paused or stopped to avoid interfering with gameplay
-        if (g_app.GetAppStateManager().GetState() == Application::Managers::ApplicationState::Paused ||
-            g_app.GetAppStateManager().GetState() == Application::Managers::ApplicationState::Stopped) {
+        const auto state = g_app.GetAppStateManager().GetState();
+        if (state == Application::Managers::ApplicationState::Paused ||
+            state == Application::Managers::ApplicationState::Stopped) {
+            if (event.type == SDL_EVENT_MOUSE_MOTION && m_active_gizmo_axis != GizmoAxis::None) {
+                ContinueGizmoDrag({event.motion.x, event.motion.y});
+            }
+            else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT &&
+                     !ImGui::GetIO().WantCaptureMouse) {
+                const glm::vec2 mouse_position{event.button.x, event.button.y};
+                if (!BeginGizmoDrag(mouse_position)) {
+                    SelectEntity(mouse_position);
+                }
+            }
+
             // Check for Ctrl+s to save the project
             if (g_app.GetInputEventManager().GetKeysPressed().count(SDLK_LCTRL) > 0 &&
                 g_app.GetInputEventManager().GetKeysPressed().count(SDLK_S) > 0) {
@@ -141,6 +191,7 @@ namespace AE::Editor {
         }
     }
 
+    /// @brief Handles the start of the editor GUI, including asset management and project setup.
     void EditorGUI::OnStart() {
         // Clear assets folder
         std::filesystem::path assets_dir = g_app.GetApplicationDirectory() / "assets";
@@ -154,11 +205,16 @@ namespace AE::Editor {
                                   std::filesystem::copy_options::overwrite_existing);
     }
 
-    void EditorGUI::OnUpdate() { MoveCamera(100.0f); }
+    /// @brief Updates the editor GUI each frame, handling camera movement and other per-frame logic.
+    void EditorGUI::OnUpdate() { MoveCamera(); }
 
-    /// @brief Renders the editor GUI
+    /// @brief Renders the editor GUI each frame, including entity outlines, gizmos, and ImGui interface.
     void EditorGUI::OnRender() {
-        // RenderCameraViewports();
+        if (!g_app.GetAppStateManager().IsState(Application::Managers::ApplicationState::Playing)) {
+            RenderEntityOutlines();
+            RenderGizmos();
+        }
+
         RenderImGui();
     }
 
@@ -242,8 +298,8 @@ namespace AE::Editor {
 
     /// @brief Moves the editor camera based on keyboard input, mouse dragging, and mouse wheel zoom.
     /// @param speed The speed at which the camera moves in units per second.
-    void EditorGUI::MoveCamera(float speed) {
-        if (m_is_focused) {
+    void EditorGUI::MoveCamera() {
+        if (m_is_focused || m_active_gizmo_axis != GizmoAxis::None) {
             return;
         }
 
@@ -253,7 +309,7 @@ namespace AE::Editor {
 
         // Keyboard input
         if (keys_pressed.size() > 0) {
-            float distance = speed * g_app.GetDeltaTime();
+            float distance = 100.0f * g_app.GetDeltaTime();
 
             if (keys_pressed.find(SDLK_LEFT) != keys_pressed.end()) {
                 editor_camera_transform.m_local_position.x -= distance;
@@ -286,7 +342,7 @@ namespace AE::Editor {
             }
             else {
                 // Continue dragging - calculate delta and move camera
-                glm::vec2 delta = mouse_position - m_last_mouse_position;
+                glm::vec2 delta = (mouse_position - m_last_mouse_position) / editor_camera.m_zoom;
                 editor_camera_transform.m_local_position.x -= delta.x;
                 editor_camera_transform.m_local_position.y -= delta.y;
                 m_last_mouse_position = mouse_position;
@@ -307,5 +363,208 @@ namespace AE::Editor {
             // Clamp zoom to reasonable bounds
             editor_camera.m_zoom = std::max(0.1f, std::min(10.0f, editor_camera.m_zoom));
         }
+    }
+
+    /// @brief Selects the entity under the given mouse position in the editor viewport.
+    /// @param mouse_position The current mouse position in screen coordinates.
+    void EditorGUI::SelectEntity(const glm::vec2 &mouse_position) {
+        auto *render_system = g_ecs.GetSystem<Systems::RenderSystem>();
+        if (!render_system) {
+            return;
+        }
+
+        const auto &camera = GetEditorCamera();
+        const auto &camera_transform = GetEditorCameraTransform();
+        Core::EntityID selected_entity = -1;
+        int selected_layer = -1;
+
+        for (Core::EntityID entity : render_system->m_entities) {
+            const auto &texture = g_ecs.GetComponent<Texture>(entity);
+            const auto &transform = g_ecs.GetComponent<Transform2D>(entity);
+            if (texture.m_texture == nullptr) {
+                continue;
+            }
+
+            const glm::vec2 center =
+                g_app.GetCameraManager().CalculateScreenPosition(camera, camera_transform, transform);
+            const glm::vec2 offset = mouse_position - center;
+            const float radians = transform.m_world_rotation * (std::numbers::pi_v<float> / 180.0f);
+            const float cosine = std::cos(radians);
+            const float sine = std::sin(radians);
+
+            // Undo the sprite rotation so the click can be tested against its unrotated bounds.
+            const glm::vec2 local_position{cosine * offset.x + sine * offset.y, -sine * offset.x + cosine * offset.y};
+            const glm::vec2 half_size = texture.m_size * (camera.m_zoom * 0.5f);
+            if (std::abs(local_position.x) <= half_size.x && std::abs(local_position.y) <= half_size.y &&
+                (selected_entity == -1 || transform.m_layer > selected_layer ||
+                 (transform.m_layer == selected_layer && entity > selected_entity))) {
+                selected_entity = entity;
+                selected_layer = transform.m_layer;
+            }
+        }
+
+        auto *property_window = GetPropertyWindow();
+        if (!property_window) {
+            return;
+        }
+
+        property_window->SetSelectedEntity(selected_entity);
+    }
+
+    PropertyWindow *EditorGUI::GetPropertyWindow() const {
+        const auto property_window_it = m_windows.find("Properties");
+        if (property_window_it == m_windows.end()) {
+            LOG(LoggingType::Error, "Properties window was not found.");
+            return nullptr;
+        }
+
+        auto *property_window = dynamic_cast<PropertyWindow *>(property_window_it->second.get());
+        if (!property_window) {
+            LOG(LoggingType::Error, "Properties window has an unexpected type.");
+        }
+        return property_window;
+    }
+
+    /// @brief Begins dragging the gizmo for the currently selected entity if the mouse is over it.
+    /// @param mouse_position The current mouse position in screen coordinates.
+    /// @return True if the gizmo drag was successfully started, false otherwise.
+    bool EditorGUI::BeginGizmoDrag(const glm::vec2 &mouse_position) {
+        auto *property_window = GetPropertyWindow();
+        if (!property_window) {
+            return false;
+        }
+
+        const Core::EntityID entity = property_window->GetSelectedEntity();
+        if (entity == -1) {
+            return false;
+        }
+
+        const auto *transform = g_ecs.TryGetComponent<Transform2D>(entity);
+        if (!transform) {
+            return false;
+        }
+
+        const glm::vec2 center =
+            g_app.GetCameraManager().CalculateScreenPosition(GetEditorCamera(), GetEditorCameraTransform(), *transform);
+        const glm::vec2 x_start = center + glm::vec2{gizmo_axis_origin_offset, 0.0f};
+        const glm::vec2 x_end = center + glm::vec2{gizmo_axis_length, 0.0f};
+        const glm::vec2 y_start = center + glm::vec2{0.0f, gizmo_axis_origin_offset};
+        const glm::vec2 y_end = center + glm::vec2{0.0f, gizmo_axis_length};
+        const float hit_radius_squared = gizmo_hit_radius * gizmo_hit_radius;
+        const float x_distance_squared = DistanceSquaredToSegment(mouse_position, x_start, x_end);
+        const float y_distance_squared = DistanceSquaredToSegment(mouse_position, y_start, y_end);
+
+        if (x_distance_squared > hit_radius_squared && y_distance_squared > hit_radius_squared) {
+            return false;
+        }
+
+        m_active_gizmo_axis = x_distance_squared <= y_distance_squared ? GizmoAxis::X : GizmoAxis::Y;
+        m_gizmo_entity = entity;
+        m_last_gizmo_mouse_position = mouse_position;
+        return true;
+    }
+
+    /// @brief Continues dragging the active gizmo based on the current mouse position.
+    /// @param mouse_position The current mouse position in screen coordinates.
+    void EditorGUI::ContinueGizmoDrag(const glm::vec2 &mouse_position) {
+        auto *transform = g_ecs.TryGetComponent<Transform2D>(m_gizmo_entity);
+        if (!transform) {
+            m_active_gizmo_axis = GizmoAxis::None;
+            m_gizmo_entity = -1;
+            return;
+        }
+
+        const float zoom = GetEditorCamera().m_zoom;
+        if (zoom <= 0.0f) {
+            return;
+        }
+
+        const glm::vec2 mouse_delta = mouse_position - m_last_gizmo_mouse_position;
+        if (m_active_gizmo_axis == GizmoAxis::X) {
+            transform->m_local_position.x += mouse_delta.x / zoom;
+        }
+        else if (m_active_gizmo_axis == GizmoAxis::Y) {
+            transform->m_local_position.y += mouse_delta.y / zoom;
+        }
+
+        transform->MarkDirty();
+        m_last_gizmo_mouse_position = mouse_position;
+    }
+
+    /// @brief Renders outlines around the currently selected entity's texture in the editor viewport.
+    void EditorGUI::RenderEntityOutlines() {
+        auto *property_window = GetPropertyWindow();
+        if (!property_window) {
+            return;
+        }
+
+        const Core::EntityID entity = property_window->GetSelectedEntity();
+        if (entity == -1) {
+            return;
+        }
+
+        const auto *texture = g_ecs.TryGetComponent<Texture>(entity);
+        const auto *transform = g_ecs.TryGetComponent<Transform2D>(entity);
+        if (!texture || !transform || texture->m_texture == nullptr) {
+            return;
+        }
+
+        const glm::vec2 center =
+            g_app.GetCameraManager().CalculateScreenPosition(GetEditorCamera(), GetEditorCameraTransform(), *transform);
+        const glm::vec2 half_size = texture->m_size * (GetEditorCamera().m_zoom * 0.5f);
+        const float radians = transform->m_world_rotation * (std::numbers::pi_v<float> / 180.0f);
+        const float cosine = std::cos(radians);
+        const float sine = std::sin(radians);
+        const std::array<glm::vec2, 4> local_corners = {
+            glm::vec2{-half_size.x, -half_size.y}, glm::vec2{half_size.x, -half_size.y},
+            glm::vec2{half_size.x, half_size.y}, glm::vec2{-half_size.x, half_size.y}};
+
+        // Transform local corners to screen space points
+        SDL_FPoint points[5];
+        for (size_t i = 0; i < local_corners.size(); ++i) {
+            const auto &corner = local_corners[i];
+            points[i] = {center.x + cosine * corner.x - sine * corner.y,
+                         center.y + sine * corner.x + cosine * corner.y};
+        }
+        points[4] = points[0];
+
+        SDL_SetRenderTarget(g_app.GetRenderer(), nullptr);
+        SDL_SetRenderDrawColor(g_app.GetRenderer(), 255, 220, 80, 255);
+        SDL_RenderLines(g_app.GetRenderer(), points, 5);
+    }
+
+    /// @brief Renders the gizmos for the currently selected entity in the editor viewport.
+    void EditorGUI::RenderGizmos() {
+        auto *property_window = GetPropertyWindow();
+        if (!property_window) {
+            return;
+        }
+
+        const Core::EntityID entity = property_window->GetSelectedEntity();
+        if (entity == -1) {
+            return;
+        }
+
+        const auto *transform = g_ecs.TryGetComponent<Transform2D>(entity);
+        if (!transform) {
+            return;
+        }
+
+        const glm::vec2 center =
+            g_app.GetCameraManager().CalculateScreenPosition(GetEditorCamera(), GetEditorCameraTransform(), *transform);
+        const glm::vec2 x_end = center + glm::vec2{gizmo_axis_length, 0.0f};
+        const glm::vec2 y_end = center + glm::vec2{0.0f, gizmo_axis_length};
+        auto *renderer = g_app.GetRenderer();
+        SDL_SetRenderTarget(renderer, nullptr);
+
+        SDL_SetRenderDrawColor(renderer, 245, 75, 75, 255);
+        SDL_RenderLine(renderer, center.x, center.y, x_end.x, x_end.y);
+        SDL_RenderLine(renderer, x_end.x, x_end.y, x_end.x - 12.0f, x_end.y - 6.0f);
+        SDL_RenderLine(renderer, x_end.x, x_end.y, x_end.x - 12.0f, x_end.y + 6.0f);
+
+        SDL_SetRenderDrawColor(renderer, 80, 220, 100, 255);
+        SDL_RenderLine(renderer, center.x, center.y, y_end.x, y_end.y);
+        SDL_RenderLine(renderer, y_end.x, y_end.y, y_end.x - 6.0f, y_end.y - 12.0f);
+        SDL_RenderLine(renderer, y_end.x, y_end.y, y_end.x + 6.0f, y_end.y - 12.0f);
     }
 } // namespace AE::Editor

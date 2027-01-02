@@ -11,7 +11,6 @@ add_library(AnalemmaEngine_Managers STATIC
     serialization_manager.cpp
     state_manager.cpp
     system_manager.cpp
-    transform_manager.cpp
 )
 
 target_include_directories(AnalemmaEngine_Managers PUBLIC

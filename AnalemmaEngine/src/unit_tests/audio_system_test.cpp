@@ -62,9 +62,9 @@ TEST_CASE("AudioSystem manages independent entity playback") {
     WaveFile wave;
     AE::Application::Application app(std::make_unique<AE::Factories::ComponentFactory>());
     auto &ecs = app.GetECSManager();
-    const std::array<std::string_view, 7> expected_systems{
-        "Audio System", "Physics System", "Collision System",
-        "Shape System", "Text System", "Interact System", "Script System"};
+    const std::array<std::string_view, 9> expected_systems{
+        "Transform System", "Audio System", "Physics System", "Collision System",
+        "Shape System", "Text System", "Interact System", "Script System", "Render System"};
     const auto systems = ecs.GetAllSystems();
     REQUIRE(systems.size() == expected_systems.size());
     for (size_t i = 0; i < systems.size(); ++i) {

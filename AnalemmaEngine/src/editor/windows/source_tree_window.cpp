@@ -90,8 +90,7 @@ namespace AE::Editor {
                 const auto &entry = child->GetItem();
                 ImGui::PushID(entry.path.string().c_str());
                 if (!entry.is_file) {
-                    const bool open = ImGui::TreeNodeEx(entry.name.c_str(),
-                                                        ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed);
+                    const bool open = ImGui::TreeNodeEx(entry.name.c_str(), ImGuiTreeNodeFlags_Framed);
                     if (open) {
                         RenderNode(*child);
                         ImGui::TreePop();
@@ -113,7 +112,7 @@ namespace AE::Editor {
         if (ImGui::Begin(m_name.c_str(), &m_open)) {
             auto &project = m_project_manager.m_project;
             try {
-                const auto sources = Managers::ModuleBuilder::DiscoverSources(project.GetDirectory());
+                const auto sources = Managers::ModuleBuilder::DiscoverFiles(project.GetDirectory());
                 const auto project_directory = std::filesystem::absolute(project.GetDirectory()).lexically_normal();
                 const auto root_name = project_directory.filename().string();
                 SourceTree tree(SourceEntry{root_name.empty() ? "Project" : root_name, project_directory, false});

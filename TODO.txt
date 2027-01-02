@@ -1,7 +1,4 @@
 Currently Working On:
-- Add ability to select and move entities using mouse in editor
-- Create textured sprite class
-    + Used SDLImage to load and display images from file
 - Fix SDLMixer
 
 High Priority
@@ -24,16 +21,9 @@ High Priority
     + UI System
         ~ Add buttons
         ~ Add textboxes
-- Create interfaces for system events
-    + Can be used to create Event System events like OnMouseDown, OnMouseUp, OnClick, etc
-    + Can be used to create Collision System events like OnEnter,
 - UI Elements need to use relative positions
     + Absolute positions won't work for resizing or transferring ui data between machines
     + Example: Button located at {50, 50} to be "centered" in the screen
-- Improve error handling
-    + utilize SDL_Error()
-    + Create custom errors for easier debugging
-    + Remove exceptions
 - Create smarter text system
     + Add font size control
     + Add support for multiple fonts
@@ -43,19 +33,15 @@ High Priority
     + Add ability to re-order systems in editor mode
 - Add easy way to multithread each System function
 - Add a grid to editor
-- Scale scroll speed when zoomed in/out
 - Allow multiple scenes to be loaded at once
     + Scenes keep track of entities that were created under them
     + When a scene is destroyed, unload those entities only
     + Scenes could maybe be renamed to Groups?
 
 Medium Priority
-- Add unit tests for binary files exports and imports
-- Add unit tests for yaml file exports and imports
 - Create basic ui library
 - Add animation system
 - Add ability to register systems to its own thread
-- Create fancy workflow flowcharts for documentation
 - Use Vulcan with SDL3?
 
 Low Priority
@@ -66,11 +52,6 @@ Low Priority
 - Add splashscreen
 - Create settings menu
 - Change system manager to use something other than bitset for signature (allows for more registered components)
-- Modify system manager to register with Archetypes?
-    + Need to create a generic archetype interface
-        ~ GetComponentNames
-    + Iterate through all components associated with Archetype to set signature!
-- Create a script component (not sure how to do this. Use C# for scripts?)
 
 Next Version?
 - Modify engine to handle 3D objects
@@ -83,6 +64,3 @@ Ideas/Concerns:
 It could just be an easy way to load/unload large chunks of related entities. Otherwise, if one scene
 is only able to be loaded at a time, there is no way to have a smooth transition between scenes without deleting
 all entities and "resuming" their states.
-- Should components have functionality tied to them, or should helper classes be used?
-- Add ability to create archetype with any number of default components instead of needing all at once. Any "missing" components will be added with default values
-- When this is created, OnEntityAdded is called for each system and the defaults are used instead. Check if there are issues with this approach with transforms.

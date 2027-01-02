@@ -20,6 +20,7 @@ namespace AE::Editor {
         void OnPreEvent() {}
         void OnEvent(SDL_Event & /*event*/) {}
         void OnWindowResize(SDL_Event & /*event*/) {}
+        void OnFixedUpdate() {}
         void OnUpdate() {}
         void OnRender() {}
         void OnPostRender() {}

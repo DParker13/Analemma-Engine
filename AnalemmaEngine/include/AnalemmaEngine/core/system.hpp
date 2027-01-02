@@ -11,7 +11,6 @@
 #pragma once
 
 #include <set>
-#include <tuple>
 
 #include <AnalemmaEngine/core/component.hpp>
 #include <AnalemmaEngine/core/entity.hpp>

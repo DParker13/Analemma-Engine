@@ -10,28 +10,19 @@
 #pragma once
 
 #include <map>
-#include <set>
-#include <unordered_set>
 
-#include <AnalemmaEngine/application/listeners/component_listener_base.hpp>
+#include <AnalemmaEngine/components/miscellaneous/camera.hpp>
 #include <AnalemmaEngine/components/miscellaneous/transform_2d.hpp>
 #include <AnalemmaEngine/components/rendering/texture.hpp>
 
 namespace AE::Application::Managers {
-    class RenderManager : public Listeners::ComponentListenerBase {
+    class RenderManager {
     private:
         /**
          * @brief Map of layer indices to SDL_Texture pointers for offscreen rendering.
          */
         std::map<int, SDL_Texture *> m_layers;
-        /**
-         * @brief Cached set of entities that have Texture and Transform2D components.
-         */
-        std::set<EntityID> m_renderable_entities;
-
     public:
-        RenderManager();
-
         /**
          * @brief Destructor. Cleans up all SDL_Texture layers.
          */
@@ -44,12 +35,7 @@ namespace AE::Application::Managers {
         void OnWindowResize(SDL_Event &event);
 
         /**
-         * @brief Called every frame to render all entities managed by this system.
-         */
-        void OnRender();
-
-        /**
-         * @brief Called after rendering to clear and manage layer textures.
+         * @brief Called after rendering to clear layer textures.
          */
         void OnPostRender();
 
@@ -58,25 +44,6 @@ namespace AE::Application::Managers {
          * @return Map of layer indices to SDL_Texture pointers.
          */
         std::map<int, SDL_Texture *> GetAllLayers() const;
-
-        /**
-         * @brief Called when a component is added to an entity.
-         * @param entity The entity ID that gained a component.
-         */
-        void OnComponentAdded(Core::IComponent *component, Core::EntityID entity) override;
-
-        /**
-         * @brief Called when a component is removed from an entity.
-         * @param entity The entity ID that lost a component.
-         */
-        void OnComponentRemoved(Core::EntityID entity) override;
-
-    private:
-        /**
-         * @brief Creates a texture layer for the entity's layer if it doesn't already exist.
-         * @param transform Entity transform component.
-         */
-        void CreateLayerTextureForEntity(const Components::Transform2D &transform);
 
         /**
          * @brief Renders an entity's texture to its assigned layer.
@@ -92,6 +59,13 @@ namespace AE::Application::Managers {
          * @brief Renders all layer textures to the screen in order.
          */
         void RenderAllLayers();
+
+    private:
+        /**
+         * @brief Creates a texture layer for the entity's layer if it doesn't already exist.
+         * @param transform Entity transform component.
+         */
+        void CreateLayerTextureForEntity(const Components::Transform2D &transform);
 
         /**
          * @brief Computes final screen position for an entity relative to a camera.

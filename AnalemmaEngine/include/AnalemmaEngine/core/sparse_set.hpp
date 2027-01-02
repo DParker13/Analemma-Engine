@@ -19,6 +19,7 @@
 #include <cassert>
 #include <cstddef>
 #include <type_traits>
+#include <utility>
 
 #include <AnalemmaEngine/core/component.hpp>
 
@@ -110,28 +111,21 @@ namespace AE::Core {
          * @param value Value to insert
          */
         bool Insert(size_t index, const std::any value) override {
-            if (index >= MAX_ITEMS || m_sparse[index] != -1) {
+            if constexpr (!std::is_copy_constructible_v<T> || !std::is_copy_assignable_v<T>) {
                 return false;
             }
+            else {
+                if (index >= MAX_ITEMS || m_sparse[index] != -1) {
+                    return false;
+                }
 
-            const T *typed_value_ptr = std::any_cast<T>(&value);
-            if (typed_value_ptr == nullptr) {
-                return false;
+                const T *typed_value_ptr = std::any_cast<T>(&value);
+                if (typed_value_ptr == nullptr) {
+                    return false;
+                }
+
+                return Insert(index, *typed_value_ptr);
             }
-
-            // Maps typed value to end of m_dense array
-            m_dense[m_size] = *typed_value_ptr;
-
-            // Maps this typed value's m_dense array index (m_size) to the m_sparse array index (value)
-            m_sparse[index] = static_cast<int>(m_size);
-
-            // Store reverse mapping
-            m_dense_to_sparse[m_size] = index;
-
-            // Update m_dense array size
-            m_size++;
-
-            return true;
         }
 
         /**
@@ -158,6 +152,18 @@ namespace AE::Core {
             // Update m_dense array size
             m_size++;
 
+            return true;
+        }
+
+        bool Insert(size_t index, T &&value) {
+            if (index >= MAX_ITEMS || m_size >= MAX_ITEMS || m_sparse[index] != -1) {
+                return false;
+            }
+
+            m_dense[m_size] = std::move(value);
+            m_sparse[index] = static_cast<int>(m_size);
+            m_dense_to_sparse[m_size] = index;
+            m_size++;
             return true;
         }
 
@@ -288,7 +294,7 @@ namespace AE::Core {
                 size_t last_sparse_index = m_dense_to_sparse[m_size - 1];
 
                 // Move the last element to the removed element's position
-                m_dense[dense_index] = m_dense[m_size - 1];
+                m_dense[dense_index] = std::move(m_dense[m_size - 1]);
 
                 // Update the sparse mapping for the moved element
                 m_sparse[last_sparse_index] = dense_index;

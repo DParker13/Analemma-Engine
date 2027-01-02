@@ -30,7 +30,6 @@ namespace Scripts {
         floor_collider.m_shape = Collider2D::ColliderShape::Box;
         floor_collider.m_size = {1000, 50.0f};
         Shape floor_shape;
-        floor_shape.m_size = floor_collider.m_size;
         floor_shape.m_filled = true;
         Texture floor_texture;
         floor_texture.m_size = floor_collider.m_size;
@@ -61,7 +60,6 @@ namespace Scripts {
             Collider2D box_collider;
             box_collider.m_size = {dist_size(gen), dist_size(gen)};
             Shape box_shape;
-            box_shape.m_size = box_collider.m_size;
             box_shape.m_color = {(Uint8)dist_color(gen), (Uint8)dist_color(gen), (Uint8)dist_color(gen), 255};
             Texture box_texture;
             box_texture.m_size = box_collider.m_size;

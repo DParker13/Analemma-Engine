@@ -169,7 +169,7 @@ namespace AE::Application::Managers {
          * @return ComponentID
          */
         template <typename T>
-        ComponentID AddComponent(EntityID entity, T &component_data) {
+        ComponentID AddComponent(EntityID entity, T component_data) {
             static_assert(std::is_base_of_v<IComponent, T>, "T must inherit from Component");
 
             std::string component_name = std::string(GetComponentName<T>());
@@ -194,7 +194,7 @@ namespace AE::Application::Managers {
                 return m_component_name_to_type[component_name];
             }
 
-            sparse_set->Insert(entity, component_data);
+            sparse_set->Insert(entity, std::move(component_data));
             return m_component_name_to_type[component_name];
         }
 

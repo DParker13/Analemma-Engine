@@ -67,9 +67,6 @@ namespace AE::Application {
         InitManagers();
         InitEditor();
 
-        // Register component listeners for OnComponentAdded and OnComponentRemoved events
-        RegisterComponentListeners();
-
         if (!std::filesystem::exists(EDITOR_MODULE_PATH)) {
             // The game module should be in the same location as the executable.
             if (GetModuleManager().LoadGameModule("./game_module")) {
@@ -109,7 +106,6 @@ namespace AE::Application {
         m_component_factory.reset();
         m_ecs_manager.reset();
         m_event_manager.reset();
-        m_transform_manager.reset();
         m_camera_manager.reset();
         m_render_manager.reset();
         m_input_event_manager.reset();
@@ -169,18 +165,20 @@ namespace AE::Application {
         m_state_manager = std::make_unique<StateManager>();
         m_camera_manager = std::make_unique<CameraManager>();
         m_render_manager = std::make_unique<RenderManager>();
-        m_transform_manager = std::make_unique<TransformManager>();
         m_event_manager = std::make_unique<EventManager>();
     }
 
     void Application::RegisterSystems() {
+        m_ecs_manager->RegisterSystem<Systems::TransformSystem>();
         m_ecs_manager->RegisterSystem<Systems::AudioSystem>();
         m_ecs_manager->RegisterSystem<Systems::PhysicsSystem>();
         m_ecs_manager->RegisterSystem<Systems::CollisionSystem>();
         m_ecs_manager->RegisterSystem<Systems::ShapeSystem>();
+        m_ecs_manager->RegisterSystem<Systems::SpriteSystem>();
         m_ecs_manager->RegisterSystem<Systems::TextSystem>();
         m_ecs_manager->RegisterSystem<Systems::InteractSystem>();
         m_ecs_manager->RegisterSystem<Systems::ScriptSystem>();
+        m_ecs_manager->RegisterSystem<Systems::RenderSystem>();
     }
 
     void Application::InitSDL() {
@@ -200,16 +198,6 @@ namespace AE::Application {
         }
     }
 
-    // Unused: SDL_Image initialization
-    // void Application::InitSDLImage() {
-    //     // Initialize Image
-    //     if (!IMG_Init()) {
-    //         LOG_CORE(LoggingType::Fatal, std::string("Image could not be initialized! SDL_Error: ") +
-    //         SDL_GetError()); SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", "Failed to initialize SDL
-    //         Image", m_window); exit(-1);
-    //     }
-    // }
-
     void Application::InitSDLMixer() {
         if (!MIX_Init()) {
             LOG_CORE(LoggingType::Fatal,
@@ -222,12 +210,6 @@ namespace AE::Application {
         //     SDL_GetError()); SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "SDL Mixer Error", "Failed to open audio
         //     device", m_window); exit(-1);
         // }
-    }
-
-    /// @brief Registers component listeners with the ECS manager.
-    void Application::RegisterComponentListeners() {
-        GetECSManager().RegisterComponentListener(&GetRenderManager());
-        GetECSManager().RegisterComponentListener(&GetTransformManager());
     }
 
     /// @brief Initializes the editor GUI for the application.
@@ -427,7 +409,6 @@ namespace AE::Application {
         MIX_Quit();
 
         // Image
-        // IMG_Quit();
 
         // SDL
         SDL_Quit();
@@ -461,10 +442,7 @@ namespace AE::Application {
 
         // Fixed timestep loop
         while (m_accumulator >= m_fixed_time_step) {
-            // m_previousState = m_currentState;
-            //  Advance your simulation here (e.g., physics, ECS fixed update)
-            GetECSManager().IterateSystems(GameLoopState::OnFixedUpdate);
-            m_physics_sim_time += m_fixed_time_step; // Advance simulation time tracker
+            OnFixedUpdate();
             m_accumulator -= m_fixed_time_step;
         }
 
@@ -506,8 +484,19 @@ namespace AE::Application {
         m_editor_gui->OnWindowResize(event);
     }
 
+    void Application::OnFixedUpdate() {
+        // m_previousState = m_currentState;
+        GetECSManager().IterateSystems(GameLoopState::OnFixedUpdate);
+        m_physics_sim_time += m_fixed_time_step; // Advance simulation time tracker
+    }
+
     void Application::OnUpdate() {
-        GetTransformManager().OnUpdate();
+        if (auto *transform_system = m_ecs_manager->GetSystem<Systems::TransformSystem>()) {
+            transform_system->UpdateTransforms();
+        }
+        else {
+            LOG(Core::LoggingType::Error, "Transform system is not registered");
+        }
 
         if (GetStateManager().IsState(ApplicationState::Playing)) {
             PhysicsLoop();
@@ -523,7 +512,13 @@ namespace AE::Application {
     void Application::OnRender() {
         GetECSManager().IterateSystems(GameLoopState::OnRender);
 
-        GetRenderManager().OnRender();
+        if (auto *render_system = m_ecs_manager->GetSystem<Systems::RenderSystem>()) {
+            render_system->Render();
+        }
+        else {
+            LOG(Core::LoggingType::Error, "Render system is not registered");
+        }
+
         m_editor_gui->OnRender();
     }
 

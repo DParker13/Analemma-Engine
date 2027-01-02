@@ -16,6 +16,7 @@
 namespace AE::Editor {
     class Menu;
     class ControlBar;
+    class PropertyWindow;
     class WindowBase;
     namespace Managers {
         class ProjectManager;
@@ -43,6 +44,11 @@ namespace AE::Editor {
         bool m_is_dragging = false;
         glm::vec2 m_last_mouse_position = {0.0f, 0.0f};
 
+        enum class GizmoAxis { None, X, Y };
+        GizmoAxis m_active_gizmo_axis = GizmoAxis::None;
+        Core::EntityID m_gizmo_entity = -1;
+        glm::vec2 m_last_gizmo_mouse_position = {0.0f, 0.0f};
+
         void RenderCameraViewports();
 
     public:
@@ -57,6 +63,7 @@ namespace AE::Editor {
         virtual void OnPreEvent() override {};
         virtual void OnEvent(SDL_Event &event) override;
         virtual void OnWindowResize(SDL_Event &event) override;
+        virtual void OnFixedUpdate() override {};
         virtual void OnUpdate() override;
         virtual void OnRender() override;
         virtual void OnPostRender() override {};
@@ -67,6 +74,12 @@ namespace AE::Editor {
         virtual void SetupDefaultDockingLayout();
 
     private:
-        void MoveCamera(float speed);
+        void MoveCamera();
+        void SelectEntity(const glm::vec2 &mouse_position);
+        PropertyWindow *GetPropertyWindow() const;
+        bool BeginGizmoDrag(const glm::vec2 &mouse_position);
+        void ContinueGizmoDrag(const glm::vec2 &mouse_position);
+        void RenderEntityOutlines();
+        void RenderGizmos();
     };
 } // namespace AE::Editor

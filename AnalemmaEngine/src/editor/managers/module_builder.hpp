@@ -33,5 +33,16 @@ namespace AE::Editor::Managers {
 
         /// @brief Discover C/C++ sources and headers recursively under scripts/ and systems/.
         static std::vector<std::filesystem::path> DiscoverSources(const std::filesystem::path &project_directory);
+
+        /**
+         * @brief Discover files recursively under the root or specified directories.
+         * @param root_directory The root directory to search.
+         * @param directories Directories under the root; empty searches the root itself.
+         * @param file_extensions Extensions to include; empty includes files of every type.
+         * @return A sorted list of all discovered files.
+         */
+        static std::vector<std::filesystem::path> DiscoverFiles(const std::filesystem::path &root_directory,
+                                                                const std::vector<std::string> &directories = {""},
+                                                                const std::vector<std::string> &file_extensions = {});
     };
 } // namespace AE::Editor::Managers
